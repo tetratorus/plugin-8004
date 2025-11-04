@@ -1,0 +1,15 @@
+src/
+__tests__/
+*.test.ts
+*.test.js
+tsconfig.json
+tsconfig.build.json
+tsup.config.ts
+.turbo/
+node_modules/
+.env
+.env.*
+*.log
+coverage/
+.DS_Store
+
