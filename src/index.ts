@@ -6,7 +6,12 @@ import { registerAgentAction } from './actions/registerAgent';
 import { checkReputationAction } from './actions/checkReputation';
 import { endorseAgentAction } from './actions/endorseAgent';
 import { penalizeAgentAction } from './actions/penalizeAgent';
+import { addRegistryAction } from './actions/addRegistry';
+import { removeRegistryAction } from './actions/removeRegistry';
+import { listRegistriesAction } from './actions/listRegistries';
 import { reputationProvider } from './providers/reputationProvider';
+import { registrationStatusProvider } from './providers/registrationStatusProvider';
+import type { ERC8004ConfigOptions } from './environment';
 
 export const erc8004Plugin: Plugin = {
     name: ERC8004_SERVICE_NAME,
@@ -17,37 +22,28 @@ export const erc8004Plugin: Plugin = {
         checkReputationAction,
         endorseAgentAction,
         penalizeAgentAction,
+        addRegistryAction,
+        removeRegistryAction,
+        listRegistriesAction,
     ],
 
     evaluators: [],
 
-    providers: [reputationProvider],
+    providers: [reputationProvider, registrationStatusProvider],
 
     services: [ERC8004Service],
 
     init: async (_config: Record<string, string>, runtime: IAgentRuntime) => {
         logger.info('Initializing ERC-8004 plugin');
 
-        // Wait for service to be available
-        await new Promise<void>(async (resolve) => {
-            const asking = 'ERC-8004 plugin';
-            const serviceType = ERC8004_SERVICE_NAME;
+        // Don't block init waiting for services - the service will be registered by the runtime
+        // after all plugins finish initializing. Services wait for initPromise to resolve,
+        // so we can't wait for them here without causing a deadlock.
 
-            let erc8004Service = runtime.getService(serviceType) as ERC8004Service;
-            while (!erc8004Service) {
-                logger.debug(asking, 'waiting for', serviceType, 'service...');
-                erc8004Service = runtime.getService(serviceType) as ERC8004Service;
-                if (!erc8004Service) {
-                    await new Promise((waitResolve) => setTimeout(waitResolve, 1000));
-                } else {
-                    logger.info(asking, 'Acquired', serviceType, 'service');
-                }
-            }
+        // The service is defined in the services array and will be registered automatically
+        // by the runtime after init completes. No need to wait for it here.
 
-            resolve();
-        });
-
-        logger.info('ERC-8004 plugin initialized');
+        logger.info('ERC-8004 plugin initialized - service will be available after runtime initialization completes');
     },
 };
 
@@ -56,8 +52,62 @@ export * from './types';
 export * from './constants';
 export * from './service';
 export * from './environment';
-export { registerAgentAction, checkReputationAction, endorseAgentAction, penalizeAgentAction };
-export { reputationProvider };
+export * from './registry-manager';
+export {
+    registerAgentAction,
+    checkReputationAction,
+    endorseAgentAction,
+    penalizeAgentAction,
+    addRegistryAction,
+    removeRegistryAction,
+    listRegistriesAction,
+};
+export { reputationProvider, registrationStatusProvider };
+export type { ERC8004ConfigOptions } from './environment';
+
+/**
+ * Helper function for plugins to register their ERC-8004 registries
+ * This allows other plugins (like Babylon) to register their registries during init
+ * 
+ * @example
+ * ```typescript
+ * import { registerERC8004Registry } from '@elizaos/plugin-8004';
+ * 
+ * init: async (config, runtime) => {
+ *   await registerERC8004Registry(runtime, {
+ *     id: 'my-plugin-registry',
+ *     name: 'My Plugin Registry',
+ *     chainId: 84532,
+ *     contractAddress: '0x...',
+ *     rpcUrl: 'https://...',
+ *     isDefault: true, // Set as default if no ERC8004_CONTRACT_ADDRESS is set
+ *   });
+ * }
+ * ```
+ */
+export async function registerERC8004Registry(
+    runtime: IAgentRuntime,
+    registry: {
+        id: string;
+        name: string;
+        chainId: number;
+        contractAddress: string;
+        rpcUrl?: string;
+        isDefault?: boolean;
+    }
+): Promise<boolean> {
+    try {
+        const { RegistryManager } = await import('./registry-manager');
+        const registryManager = new RegistryManager(runtime);
+        return await registryManager.addRegistry({
+            ...registry,
+            isDefault: registry.isDefault ?? false,
+        });
+    } catch (error) {
+        logger.error({ error }, `Failed to register ERC-8004 registry: ${registry.id}`);
+        return false;
+    }
+}
 
 export default erc8004Plugin;
 
