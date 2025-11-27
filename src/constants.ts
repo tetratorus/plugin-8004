@@ -47,6 +47,7 @@ export const CACHE_KEYS = {
     AGENT_INFO: 'erc8004:agent:info',
     REPUTATION: 'erc8004:reputation',
     ACTIVE_STATUS: 'erc8004:active',
+    GLOBAL_REGISTRIES: 'erc8004:global:registries',
 } as const;
 
 export const CACHE_TTL = {
@@ -54,4 +55,16 @@ export const CACHE_TTL = {
     REPUTATION: 60, // 1 minute
     ACTIVE_STATUS: 120, // 2 minutes
 } as const;
+
+// Default ERC-8004 registries
+// Note: Plugins like plugin-babylon will register their registries dynamically
+export const DEFAULT_REGISTRIES: Array<{
+    id: string;
+    name: string;
+    chainId: number;
+    contractAddress: string;
+    rpcUrl?: string;
+    isDefault: boolean;
+    handlerType?: string;
+}> = [];
 
