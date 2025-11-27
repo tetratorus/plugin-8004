@@ -85,7 +85,7 @@ export const endorseAgentAction: Action = {
         }
 
         if (!service.canWrite()) {
-            logger.warn('ERC8004Service is in read-only mode');
+            service.warnReadOnlyMode();
             return false;
         }
 
