@@ -22,6 +22,8 @@ import type {
 } from './types';
 import type { ERC8004ConfigOptions } from './environment';
 import { RegistryManager } from './registry-manager';
+import { displayPluginBanner, createSetting } from './utils/plugin-banner';
+import { ERC8004_ART } from './ascii-art';
 
 /**
  * ERC8004Service - Service for interacting with ERC-8004 on-chain reputation system
@@ -874,7 +876,7 @@ export class ERC8004Service extends Service {
     /**
      * Get human-readable chain name
      */
-    private getChainName(chainId: number): string {
+    getChainName(chainId: number): string {
         const chainNames: Record<number, string> = {
             31337: 'Anvil (Local)',
             8453: 'Base Mainnet',
@@ -1085,6 +1087,64 @@ export class ERC8004Service extends Service {
         runtime.logger.info('Starting ERC8004Service');
         const service = new ERC8004Service(runtime, configOptions);
         await service.initialize();
+        
+        // Display initialization banner
+        const contractAddress = service.getContract()?.target as string | undefined;
+        const chainId = service.chainId;
+        const chainName = service.getChainName(chainId);
+        const walletAddress = service.getWalletAddress();
+        
+        let footerMessage = '';
+        if (!contractAddress) {
+            footerMessage = '⚠️  Limited mode - no contract address configured. Set ERC8004_CONTRACT_ADDRESS or register a registry.';
+        } else if (service.canWrite()) {
+            footerMessage = `✅ Write mode enabled on ${chainName} (${chainId}) - registration and reputation operations available`;
+            if (walletAddress) {
+                footerMessage += `\n   Wallet: ${walletAddress}`;
+            }
+        } else {
+            footerMessage = `⚠️  Read-only mode on ${chainName} (${chainId}) - set ERC8004_PRIVATE_KEY to enable write operations`;
+        }
+        
+        displayPluginBanner(runtime, {
+            pluginName: 'ERC-8004',
+            characterName: runtime.character?.name,
+            asciiArt: ERC8004_ART,
+            settings: [
+                createSetting(
+                    'ERC8004_CONTRACT_ADDRESS',
+                    'ERC-8004 contract address on target chain',
+                    contractAddress || undefined,
+                    { howToChange: '.env or character settings' }
+                ),
+                createSetting(
+                    'ERC8004_CHAIN_ID',
+                    'Chain ID (8453=Base Mainnet, 84532=Base Sepolia)',
+                    chainId?.toString() || '8453',
+                    { howToChange: '.env or character settings' }
+                ),
+                createSetting(
+                    'ERC8004_RPC_URL',
+                    'RPC endpoint URL for blockchain connection',
+                    'Auto-detected from chain',
+                    { howToChange: '.env or character settings' }
+                ),
+                createSetting(
+                    'ERC8004_PRIVATE_KEY',
+                    'Private key for write operations (registration, endorsements)',
+                    undefined,
+                    { isSecret: true, howToChange: '.env or character settings' }
+                ),
+                createSetting(
+                    'ERC8004_AGENT_ID',
+                    'Agent ID for registration (defaults to character name)',
+                    service.getAgentId(),
+                    { howToChange: '.env or character settings' }
+                ),
+            ],
+            footer: footerMessage,
+        });
+        
         return service;
     }
 

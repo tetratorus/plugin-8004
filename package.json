@@ -35,7 +35,7 @@
         "typescript": "^5.8.2"
     },
     "scripts": {
-        "build": "tsup",
+        "build": "tsup && ([ -z \"$EMIT_DTS\" ] && tsc --noEmit --incremental -p tsconfig.build.json || true)",
         "dev": "tsup --watch",
         "test": "vitest run",
         "test:watch": "vitest watch",

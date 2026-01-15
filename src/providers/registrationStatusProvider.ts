@@ -35,8 +35,8 @@ export const registrationStatusProvider: Provider = {
                 };
             }
 
-            // Get agent ID - prefer character name over runtime UUID
-            const agentId = runtime.character?.name?.toLowerCase().replace(/\s+/g, '-') || runtime.agentId;
+            // Get agent ID using service method (respects ERC8004_AGENT_ID > BABYLON_AGENT_ID > character.name > runtime.agentId)
+            const agentId = service.getAgentId();
             const walletAddress = service.getWalletAddress();
             const canWrite = service.canWrite();
             const contract = service.getContract();

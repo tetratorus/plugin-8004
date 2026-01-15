@@ -32,8 +32,8 @@ export const reputationProvider: Provider = {
                 };
             }
 
-            // Get agent ID - prefer character name over runtime UUID (for ERC-8004, we use string IDs, not UUIDs)
-            const agentId = runtime.character?.name?.toLowerCase().replace(/\s+/g, '-') || runtime.agentId;
+            // Get agent ID using service method (respects ERC8004_AGENT_ID > BABYLON_AGENT_ID > character.name > runtime.agentId)
+            const agentId = service.getAgentId();
 
             // Get all registries and check reputation across them
             const registryManager = service.getRegistryManager();
