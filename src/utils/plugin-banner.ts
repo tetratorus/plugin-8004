@@ -32,15 +32,16 @@ export interface PluginBannerConfig {
     asciiArt?: string[];
 }
 
+// Box width (content area, not including borders)
+const WIDTH = 78;
+
 /**
  * ANSI color codes
  */
-const ANSI = {
+const C = {
     reset: '\x1b[0m',
     bold: '\x1b[1m',
     dim: '\x1b[2m',
-
-    // Colors
     cyan: '\x1b[36m',
     blue: '\x1b[34m',
     green: '\x1b[32m',
@@ -49,37 +50,9 @@ const ANSI = {
     magenta: '\x1b[35m',
     white: '\x1b[37m',
     gray: '\x1b[90m',
-
-    // Bright colors
     brightCyan: '\x1b[96m',
-    brightBlue: '\x1b[94m',
     brightGreen: '\x1b[92m',
-    brightYellow: '\x1b[93m',
 };
-
-/**
- * Pad string to specific length
- */
-function pad(str: string, length: number, align: 'left' | 'center' | 'right' = 'left'): string {
-    const cleanStr = stripAnsi(str);
-    const ansiExtra = str.length - cleanStr.length;
-
-    if (cleanStr.length >= length) {
-        return str;
-    }
-
-    const padding = length - cleanStr.length;
-
-    if (align === 'center') {
-        const leftPad = Math.floor(padding / 2);
-        const rightPad = padding - leftPad;
-        return ' '.repeat(leftPad) + str + ' '.repeat(rightPad);
-    } else if (align === 'right') {
-        return ' '.repeat(padding) + str;
-    } else {
-        return str + ' '.repeat(padding);
-    }
-}
 
 /**
  * Strip ANSI codes from string for length calculation
@@ -89,62 +62,101 @@ function stripAnsi(str: string): string {
 }
 
 /**
- * Truncate string to max length
+ * Count wide characters (emojis render as 2 chars wide in terminals)
  */
-function truncate(str: string, maxLength: number, suffix: string = '...'): string {
-    if (str.length <= maxLength) {
-        return str;
+function countWideChars(str: string): number {
+    // Common status emojis that render as 2 chars wide
+    const wideEmojis = /[\u{2705}\u{26A0}\u{274C}\u{2714}\u{2718}\u{1F534}\u{1F535}\u{1F7E2}\u{1F7E1}]/gu;
+    const matches = str.match(wideEmojis);
+    return matches ? matches.length : 0;
+}
+
+/**
+ * Get visible length (accounting for ANSI codes and wide emojis)
+ */
+function visibleLength(str: string): number {
+    const clean = stripAnsi(str);
+    return clean.length + countWideChars(clean);
+}
+
+/**
+ * Pad string to specific length (accounting for ANSI codes)
+ */
+function pad(str: string, length: number, align: 'left' | 'center' | 'right' = 'left'): string {
+    const visible = visibleLength(str);
+    if (visible >= length) return str;
+
+    const needed = length - visible;
+
+    if (align === 'center') {
+        const left = Math.floor(needed / 2);
+        const right = needed - left;
+        return ' '.repeat(left) + str + ' '.repeat(right);
+    } else if (align === 'right') {
+        return ' '.repeat(needed) + str;
+    } else {
+        return str + ' '.repeat(needed);
     }
-    return str.substring(0, maxLength - suffix.length) + suffix;
+}
+
+/**
+ * Truncate string to max visible length (strip ANSI first, then truncate)
+ */
+function truncate(str: string, maxLen: number): string {
+    const clean = stripAnsi(str);
+    if (clean.length <= maxLen) return str;
+    return clean.substring(0, maxLen - 3) + '...';
 }
 
 /**
  * Mask sensitive value
  */
 function maskValue(value: string): string {
-    if (!value || value.length < 4) {
-        return '***';
-    }
+    if (!value || value.length < 4) return '***';
     return value.substring(0, 4) + '*'.repeat(Math.min(value.length - 4, 8));
 }
 
 /**
- * Generate a 2-row ANSI header for the plugin (default style)
+ * Create a bordered line
  */
-function generateHeader(pluginName: string, characterName?: string): string[] {
-    const width = 78; // 80 cols minus 2 for borders
-    const colors = [ANSI.cyan, ANSI.brightCyan, ANSI.blue, ANSI.brightBlue];
-
-    // Create decorative top row with plugin name
-    const nameLen = stripAnsi(pluginName).length;
-    const leftPad = Math.floor((width - nameLen - 4) / 2);
-    const rightPad = width - nameLen - 4 - leftPad;
-
-    const row1 = `${ANSI.bold}${colors[0]}${' '.repeat(leftPad)}[ ${ANSI.brightCyan}${pluginName}${colors[0]} ]${' '.repeat(rightPad)}${ANSI.reset}`;
-
-    // Create context row with character name if provided
-    let row2: string;
-    if (characterName) {
-        const contextText = `Character: ${characterName}`;
-        row2 = `${ANSI.dim}${ANSI.gray}${pad(contextText, width, 'center')}${ANSI.reset}`;
-    } else {
-        row2 = ' '.repeat(width);
-    }
-
-    return [row1, row2];
+function boxLine(content: string): string {
+    const padded = pad(content, WIDTH);
+    return `${C.gray}|${C.reset}${padded}${C.gray}|${C.reset}`;
 }
 
 /**
- * Process custom ASCII art to fit in banner (pad/truncate to 78 chars)
+ * Create a border line
  */
-function processCustomArt(asciiArt: string[]): string[] {
-    const width = 78;
-    return asciiArt.map(line => {
-        const cleanLine = stripAnsi(line);
-        if (cleanLine.length >= width) {
-            return truncate(line, width, '');
-        }
-        return pad(line, width, 'center');
+function borderLine(char: '-' | '='): string {
+    return `${C.gray}+${char.repeat(WIDTH)}+${C.reset}`;
+}
+
+/**
+ * Create a separator line (inside the box)
+ */
+function separatorLine(): string {
+    return `${C.gray}|${'-'.repeat(WIDTH)}|${C.reset}`;
+}
+
+/**
+ * Center plain text in the box width
+ */
+function centerText(text: string): string {
+    return pad(text, WIDTH, 'center');
+}
+
+/**
+ * Process custom ASCII art - center each line while preserving ANSI codes
+ */
+function processAsciiArt(lines: string[]): string[] {
+    return lines.map((line) => {
+        const visible = visibleLength(line);
+        if (visible >= WIDTH) return line;
+
+        const needed = WIDTH - visible;
+        const left = Math.floor(needed / 2);
+        const right = needed - left;
+        return ' '.repeat(left) + line + ' '.repeat(right);
     });
 }
 
@@ -155,14 +167,34 @@ function generateSettingsTable(runtime: IAgentRuntime, settings: SettingConfig[]
     const lines: string[] = [];
 
     if (settings.length === 0) {
-        lines.push(`  ${ANSI.dim}No configurable settings${ANSI.reset}`);
+        lines.push(`  ${C.dim}No configurable settings${C.reset}`);
         return lines;
     }
 
+    // Column widths: 2 + 26 + 1 + 20 + 1 + 8 + 1 + 19 = 78
+    const COL_NAME = 26;
+    const COL_VALUE = 20;
+    const COL_SOURCE = 8;
+    const COL_MODIFY = 19;
+
     // Table header
     lines.push('');
-    lines.push(`  ${ANSI.bold}${ANSI.cyan}SETTING${ANSI.reset}                       ${ANSI.bold}${ANSI.cyan}VALUE${ANSI.reset}              ${ANSI.bold}${ANSI.cyan}SOURCE${ANSI.reset}  ${ANSI.bold}${ANSI.cyan}MODIFY${ANSI.reset}`);
-    lines.push(`  ${ANSI.gray}${'─'.repeat(76)}${ANSI.reset}`);
+    const headerName = `${C.bold}${C.cyan}SETTING${C.reset}`;
+    const headerValue = `${C.bold}${C.cyan}VALUE${C.reset}`;
+    const headerSource = `${C.bold}${C.cyan}SOURCE${C.reset}`;
+    const headerModify = `${C.bold}${C.cyan}HOW TO CHANGE${C.reset}`;
+
+    const headerLine =
+        '  ' +
+        pad(headerName, COL_NAME) +
+        ' ' +
+        pad(headerValue, COL_VALUE) +
+        ' ' +
+        pad(headerSource, COL_SOURCE) +
+        ' ' +
+        pad(headerModify, COL_MODIFY);
+    lines.push(headerLine);
+    lines.push(`  ${C.gray}${'─'.repeat(WIDTH - 4)}${C.reset}`);
 
     // Table rows
     for (const setting of settings) {
@@ -171,28 +203,37 @@ function generateSettingsTable(runtime: IAgentRuntime, settings: SettingConfig[]
         const displayValue = rawValue || setting.defaultValue || '(not set)';
         const maskedValue = setting.isSecret && rawValue ? maskValue(rawValue) : displayValue;
 
-        // Setting name (max 25 chars)
-        const settingName = truncate(setting.key, 25);
-        const nameCell = pad(`${ANSI.yellow}${settingName}${ANSI.reset}`, 32);
+        // Setting name
+        const nameText = truncate(setting.key, COL_NAME);
+        const nameCell = `${C.yellow}${nameText}${C.reset}`;
 
-        // Value (max 18 chars)
-        const valueCell = pad(truncate(maskedValue, 18), 26);
+        // Value
+        const valueText = truncate(maskedValue, COL_VALUE);
 
-        // Source indicator
-        const sourceColor = isUserSet ? ANSI.green : ANSI.dim;
+        // Source
+        const sourceColor = isUserSet ? C.green : C.dim;
         const sourceText = isUserSet ? 'USER' : 'DEFAULT';
-        const sourceCell = `${sourceColor}${sourceText}${ANSI.reset}  `;
+        const sourceCell = `${sourceColor}${sourceText}${C.reset}`;
 
-        // How to modify
-        const modifyText = setting.howToChange || '.env';
-        const modifyCell = `${ANSI.dim}${truncate(modifyText, 12)}${ANSI.reset}`;
+        // Modify hint
+        const modifyText = truncate(setting.howToChange || '.env or character', COL_MODIFY);
+        const modifyCell = `${C.dim}${modifyText}${C.reset}`;
 
-        lines.push(`  ${nameCell} ${valueCell} ${sourceCell} ${modifyCell}`);
+        const row =
+            '  ' +
+            pad(nameCell, COL_NAME) +
+            ' ' +
+            pad(valueText, COL_VALUE) +
+            ' ' +
+            pad(sourceCell, COL_SOURCE) +
+            ' ' +
+            pad(modifyCell, COL_MODIFY);
+        lines.push(row);
 
-        // Description on next line if provided
+        // Description on next line
         if (setting.description) {
-            const desc = truncate(setting.description, 74);
-            lines.push(`    ${ANSI.dim}${desc}${ANSI.reset}`);
+            const desc = truncate(setting.description, WIDTH - 6);
+            lines.push(`    ${C.dim}${desc}${C.reset}`);
         }
     }
 
@@ -203,57 +244,58 @@ function generateSettingsTable(runtime: IAgentRuntime, settings: SettingConfig[]
  * Display plugin initialization banner with settings
  */
 export function displayPluginBanner(runtime: IAgentRuntime, config: PluginBannerConfig): void {
-    const border = `+${'-'.repeat(78)}+`;
-    const emptyLine = `|${' '.repeat(78)}|`;
-
     const output: string[] = [];
 
     // Top border
-    output.push(`${ANSI.gray}${border}${ANSI.reset}`);
+    output.push(borderLine('-'));
 
-    // Header - custom ASCII art or default
+    // ASCII Art header
     if (config.asciiArt && config.asciiArt.length > 0) {
-        const artLines = processCustomArt(config.asciiArt);
-        for (const artLine of artLines) {
-            output.push(`${ANSI.gray}|${ANSI.reset}${artLine}${ANSI.gray}|${ANSI.reset}`);
-        }
-        // Add character name if provided
-        if (config.characterName) {
-            const contextText = `Character: ${config.characterName}`;
-            const contextRow = `${ANSI.dim}${ANSI.gray}${pad(contextText, 78, 'center')}${ANSI.reset}`;
-            output.push(`${ANSI.gray}|${ANSI.reset}${contextRow}${ANSI.gray}|${ANSI.reset}`);
+        const artLines = processAsciiArt(config.asciiArt);
+        for (const line of artLines) {
+            output.push(boxLine(line));
         }
     } else {
-        // Default header (2 rows)
-        const [headerRow1, headerRow2] = generateHeader(config.pluginName, config.characterName);
-        output.push(`${ANSI.gray}|${ANSI.reset}${headerRow1}${ANSI.gray}|${ANSI.reset}`);
-        output.push(`${ANSI.gray}|${ANSI.reset}${headerRow2}${ANSI.gray}|${ANSI.reset}`);
+        // Default header
+        const title = `[ ${config.pluginName} ]`;
+        output.push(boxLine(centerText(title)));
+    }
+
+    // Character name
+    if (config.characterName) {
+        output.push(boxLine(centerText(`Character: ${config.characterName}`)));
     }
 
     // Separator
-    output.push(`${ANSI.gray}|${'-'.repeat(78)}|${ANSI.reset}`);
+    output.push(separatorLine());
 
     // Settings table
     const tableLines = generateSettingsTable(runtime, config.settings);
     for (const line of tableLines) {
-        const cleanLine = stripAnsi(line);
-        const paddedLine = pad(line, 78);
-        output.push(`${ANSI.gray}|${ANSI.reset}${paddedLine}${ANSI.gray}|${ANSI.reset}`);
+        output.push(boxLine(line));
     }
 
-    // Footer if provided
+    // Footer
     if (config.footer) {
-        output.push(`${ANSI.gray}|${'-'.repeat(78)}|${ANSI.reset}`);
+        output.push(separatorLine());
         const footerLines = config.footer.split('\n');
-        for (const footerLine of footerLines) {
-            const truncated = truncate(footerLine.trim(), 74);
-            const padded = pad(`  ${ANSI.dim}${truncated}${ANSI.reset}`, 78);
-            output.push(`${ANSI.gray}|${ANSI.reset}${padded}${ANSI.gray}|${ANSI.reset}`);
+        for (const line of footerLines) {
+            const trimmed = line.trim();
+            if (trimmed) {
+                // Color status indicators appropriately
+                let color = C.dim;
+                if (trimmed.startsWith('✅')) color = C.brightGreen;
+                else if (trimmed.startsWith('⚠️')) color = C.yellow;
+                else if (trimmed.startsWith('❌')) color = C.red;
+
+                const footerText = `  ${color}${truncate(trimmed, WIDTH - 4)}${C.reset}`;
+                output.push(boxLine(footerText));
+            }
         }
     }
 
     // Bottom border
-    output.push(`${ANSI.gray}${border}${ANSI.reset}`);
+    output.push(borderLine('-'));
 
     // Output banner
     runtime.logger.info('\n' + output.join('\n'));
@@ -273,7 +315,6 @@ export function createSetting(
         description,
         defaultValue,
         isSecret: options?.isSecret || false,
-        howToChange: options?.howToChange || '.env',
+        howToChange: options?.howToChange || '.env or character',
     };
 }
-

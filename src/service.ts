@@ -1115,31 +1115,31 @@ export class ERC8004Service extends Service {
                     'ERC8004_CONTRACT_ADDRESS',
                     'ERC-8004 contract address on target chain',
                     contractAddress || undefined,
-                    { howToChange: '.env or character settings' }
+                    { howToChange: '.env or character' }
                 ),
                 createSetting(
                     'ERC8004_CHAIN_ID',
                     'Chain ID (8453=Base Mainnet, 84532=Base Sepolia)',
                     chainId?.toString() || '8453',
-                    { howToChange: '.env or character settings' }
+                    { howToChange: '.env or character' }
                 ),
                 createSetting(
                     'ERC8004_RPC_URL',
                     'RPC endpoint URL for blockchain connection',
                     'Auto-detected from chain',
-                    { howToChange: '.env or character settings' }
+                    { howToChange: '.env or character' }
                 ),
                 createSetting(
                     'ERC8004_PRIVATE_KEY',
                     'Private key for write operations (registration, endorsements)',
                     undefined,
-                    { isSecret: true, howToChange: '.env or character settings' }
+                    { isSecret: true, howToChange: '.env only' }
                 ),
                 createSetting(
                     'ERC8004_AGENT_ID',
                     'Agent ID for registration (defaults to character name)',
                     service.getAgentId(),
-                    { howToChange: '.env or character settings' }
+                    { howToChange: '.env or character' }
                 ),
             ],
             footer: footerMessage,

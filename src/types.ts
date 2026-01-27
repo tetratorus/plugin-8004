@@ -1,5 +1,253 @@
+/**
+ * ERC-8004 Official Spec Types
+ * ============================
+ * 
+ * These types match the official ERC-8004 specification.
+ * Source: https://github.com/erc-8004/erc-8004-contracts
+ * 
+ * TYPE DESIGN PHILOSOPHY:
+ * -----------------------
+ * 1. BIGINT FOR ON-CHAIN INTEGERS: Solidity uint256/int128 values are bigint
+ *    in TypeScript. This prevents precision loss for large tokenIds.
+ * 
+ * 2. LEGACY TYPES PRESERVED: The old string-based types are kept for
+ *    plugin-babylon compatibility. They're marked @deprecated.
+ * 
+ * 3. INTERFACES OVER TYPES: Interfaces are preferred because they're
+ *    extensible and give better error messages in TypeScript.
+ */
+
 import type { IAgentRuntime } from '@elizaos/core';
 
+//
+// CORE TYPES
+//
+
+/**
+ * Agent ID - uint256 NFT tokenId from IdentityRegistry.
+ * 
+ * WHY BIGINT (not number or string):
+ * - uint256 can exceed JavaScript's Number.MAX_SAFE_INTEGER (2^53)
+ * - bigint handles arbitrary precision integers
+ * - Using string would require constant conversion for contract calls
+ * 
+ * WHY NOT STRING LIKE LEGACY:
+ * - Official spec uses uint256, not string
+ * - NFT tokenIds are inherently numeric
+ * - Numeric IDs are more efficient for contract storage
+ */
+export type AgentId = bigint;
+
+/**
+ * Transaction result for write operations.
+ */
+export interface TransactionResult {
+    success: boolean;
+    transactionHash?: string;
+    error?: string;
+}
+
+/**
+ * Result of agent registration.
+ */
+export interface RegistrationResult {
+    /** The assigned agent ID (NFT tokenId) */
+    agentId: AgentId;
+    /** Transaction hash */
+    txHash: string;
+    /** Chain ID where registered */
+    chainId: number;
+    /** Agent registry identifier (eip155:{chainId}:{address}) */
+    agentRegistry: string;
+}
+
+//
+// AGENT REGISTRATION FILE (JSON at agentURI)
+//
+
+/**
+ * Agent Registration File - JSON metadata at the agentURI.
+ * This is the off-chain metadata that describes the agent.
+ * 
+ * Spec: https://eips.ethereum.org/EIPS/eip-8004#agent-uri-and-agent-registration-file
+ */
+export interface AgentRegistrationFile {
+    /** Schema identifier */
+    type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1';
+    /** Agent display name */
+    name: string;
+    /** Agent description */
+    description: string;
+    /** Optional image URL */
+    image?: string;
+    /** Service endpoints (A2A, MCP, web, etc.) */
+    services: AgentService[];
+    /** On-chain registration references */
+    registrations?: OnChainRegistration[];
+    /** Supported trust mechanisms */
+    supportedTrust?: TrustType[];
+    /** x402 payment support */
+    x402Support?: boolean;
+    /** Whether agent is active */
+    active?: boolean;
+}
+
+/**
+ * Service endpoint in registration file.
+ */
+export interface AgentService {
+    /** Service type: A2A, MCP, OASF, ENS, DID, email, web, etc. */
+    name: string;
+    /** Endpoint URL or identifier */
+    endpoint: string;
+    /** Optional version string */
+    version?: string;
+    /** Optional skills (for OASF) */
+    skills?: string[];
+    /** Optional domains (for OASF) */
+    domains?: string[];
+}
+
+/**
+ * On-chain registration reference (for AgentRegistrationFile).
+ */
+export interface OnChainRegistration {
+    /** Agent ID (tokenId) on this chain */
+    agentId: number;
+    /** Registry identifier: eip155:{chainId}:{identityRegistryAddress} */
+    agentRegistry: string;
+}
+
+/**
+ * Trust types supported by ERC-8004.
+ */
+export type TrustType = 'reputation' | 'crypto-economic' | 'tee-attestation';
+
+//
+// FEEDBACK / REPUTATION TYPES
+//
+
+/**
+ * Feedback record from ReputationRegistry.
+ */
+export interface Feedback {
+    /** Agent that received feedback */
+    agentId: AgentId;
+    /** Address that gave feedback */
+    clientAddress: string;
+    /** Index of this feedback (1-indexed per client) */
+    feedbackIndex: bigint;
+    /** Feedback value (signed, can be negative) */
+    value: bigint;
+    /** Decimal places for value (0-18) */
+    valueDecimals: number;
+    /** Primary category tag */
+    tag1: string;
+    /** Secondary category tag */
+    tag2: string;
+    /** Whether feedback has been revoked */
+    isRevoked: boolean;
+}
+
+/**
+ * Aggregated feedback summary.
+ */
+export interface FeedbackSummary {
+    /** Number of feedback entries */
+    count: bigint;
+    /** Sum of feedback values */
+    summaryValue: bigint;
+    /** Decimal places for summaryValue */
+    summaryValueDecimals: number;
+}
+
+/**
+ * Parameters for giving feedback.
+ */
+export interface GiveFeedbackParams {
+    /** Agent to give feedback to */
+    agentId: AgentId;
+    /** Feedback value (e.g., 85 for 85/100) */
+    value: number;
+    /** Decimal places (default 0) */
+    valueDecimals?: number;
+    /** Primary tag (e.g., "quality", "speed") */
+    tag1?: string;
+    /** Secondary tag */
+    tag2?: string;
+    /** Optional endpoint being reviewed */
+    endpoint?: string;
+    /** Optional URI to detailed feedback JSON */
+    feedbackURI?: string;
+    /** Hash of feedbackURI content (for non-IPFS URIs) */
+    feedbackHash?: string;
+}
+
+//
+// VALIDATION TYPES
+//
+
+/**
+ * Validation status from ValidationRegistry.
+ */
+export interface ValidationStatus {
+    /** Validator contract address */
+    validatorAddress: string;
+    /** Agent that requested validation */
+    agentId: AgentId;
+    /** Response value (0-100) */
+    response: number;
+    /** Hash of response content */
+    responseHash: string;
+    /** Tag/category for this validation */
+    tag: string;
+    /** Last update timestamp */
+    lastUpdate: bigint;
+}
+
+/**
+ * Validation summary.
+ */
+export interface ValidationSummary {
+    /** Number of validations */
+    count: bigint;
+    /** Average response value */
+    avgResponse: number;
+}
+
+//
+// METADATA TYPES
+//
+
+/**
+ * Metadata entry for registration.
+ */
+export interface MetadataEntry {
+    /** Metadata key */
+    metadataKey: string;
+    /** Metadata value (bytes) */
+    metadataValue: Uint8Array;
+}
+
+//
+// SERVICE CONFIGURATION
+//
+
+/**
+ * Service names for runtime.getService().
+ */
+export const SERVICE_NAMES = {
+    IDENTITY: 'ERC8004_IDENTITY',
+    REPUTATION: 'ERC8004_REPUTATION',
+    VALIDATION: 'ERC8004_VALIDATION',
+} as const;
+
+//
+// LEGACY TYPES - Kept for backward compatibility with existing code
+// These use string-based agentId and should not be used with official contracts
+//
+
+/** @deprecated Use official spec types with bigint AgentId */
 export interface ERC8004Config {
     rpcUrl?: string;
     chainId?: number;
@@ -7,6 +255,7 @@ export interface ERC8004Config {
     privateKey?: string;
 }
 
+/** @deprecated Legacy agent info with string agentId */
 export interface AgentInfo {
     owner: string;
     name: string;
@@ -16,46 +265,47 @@ export interface AgentInfo {
     lastUpdate: bigint;
 }
 
+/** @deprecated Legacy registration with string agentId - used by service.registerAgent() */
 export interface AgentRegistration {
     agentId: string;
     name: string;
     domain: string;
 }
 
+/** @deprecated Legacy endorsement with string agentId */
 export interface AgentEndorsement {
     agentId: string;
     amount: bigint;
 }
 
+/** @deprecated Legacy report with string agentId */
 export interface AgentReport {
     agentId: string;
     reason: string;
 }
 
-export interface TransactionResult {
-    success: boolean;
-    transactionHash?: string;
-    error?: string;
-}
-
+/** @deprecated Legacy reputation score with string agentId */
 export interface ReputationScore {
     agentId: string;
     score: bigint;
     timestamp: number;
 }
 
+/** @deprecated Use ChainConfig from chain-registry.ts */
 export type ChainId = 31337 | 1 | 8453 | 11155111 | 84532;
 
+/** @deprecated Use CHAINS from chain-registry.ts */
 export interface ERC8004Registry {
-    id: string; // e.g., 'babylon-base-sepolia'
-    name: string; // e.g., 'Babylon (Base Sepolia)'
+    id: string;
+    name: string;
     chainId: number;
     contractAddress: string;
     rpcUrl?: string;
     isDefault: boolean;
-    handlerType?: string; // 'babylon', 'standard', etc. (default: 'standard')
+    handlerType?: string;
 }
 
+/** @deprecated Registration handler for legacy contracts */
 export interface RegistrationParam {
     name: string;
     description: string;
@@ -63,10 +313,10 @@ export interface RegistrationParam {
     default?: string;
 }
 
+/** @deprecated Registration handler for legacy contracts */
 export interface RegistrationHandler {
-    type: string; // e.g., 'babylon', 'standard'
+    type: string;
     requiredParams: RegistrationParam[];
     register: (runtime: IAgentRuntime, params: Record<string, any>) => Promise<TransactionResult>;
     validate?: (params: Record<string, any>) => boolean;
 }
-

@@ -4,6 +4,7 @@ A comprehensive guide to using `@elizaos/plugin-8004` for ERC-8004 on-chain repu
 
 ## Table of Contents
 
+- [Official ERC-8004 Services (NEW)](#official-erc-8004-services-new)
 - [Quick Start](#quick-start)
 - [Service API Reference](#service-api-reference)
 - [Actions Reference](#actions-reference)
@@ -14,6 +15,103 @@ A comprehensive guide to using `@elizaos/plugin-8004` for ERC-8004 on-chain repu
 - [Error Handling](#error-handling)
 - [Best Practices](#best-practices)
 - [Troubleshooting](#troubleshooting)
+
+---
+
+## Official ERC-8004 Services (NEW)
+
+The plugin now includes dedicated services for the **official ERC-8004 specification**:
+
+### IdentityService
+
+Interacts with the official `IdentityRegistry` contract (ERC-721 based agent identity).
+
+```typescript
+import { IdentityService, SERVICE_NAMES } from '@elizaos/plugin-8004';
+
+const identityService = runtime.getService<IdentityService>(SERVICE_NAMES.IDENTITY);
+
+// Register a new agent (returns uint256 agentId)
+const result = await identityService.register({
+  name: 'MyAgent',
+  description: 'An AI trading assistant',
+  services: [{ name: 'A2A', endpoint: 'https://my-agent.com/a2a' }],
+});
+console.log(`Agent ID: ${result.agentId}`); // bigint
+
+// Get agent URI (tokenURI)
+const uri = await identityService.getAgentURI(BigInt(42));
+
+// Check ownership
+const owner = await identityService.getAgentOwner(BigInt(42));
+const ownsAgent = await identityService.walletOwnsAgent(BigInt(42));
+
+// Update URI
+await identityService.setAgentURI(BigInt(42), 'ipfs://Qm...');
+
+// Get/set metadata
+const metadata = await identityService.getMetadata(BigInt(42), 'capabilities');
+await identityService.setMetadata(BigInt(42), 'capabilities', new Uint8Array([...]));
+```
+
+### ReputationService
+
+Interacts with the official `ReputationRegistry` contract (feedback-based reputation).
+
+```typescript
+import { ReputationService, SERVICE_NAMES } from '@elizaos/plugin-8004';
+
+const reputationService = runtime.getService<ReputationService>(SERVICE_NAMES.REPUTATION);
+
+// Give feedback to an agent
+const feedbackResult = await reputationService.giveFeedback({
+  agentId: BigInt(42),
+  value: 85,            // Score value
+  tag1: 'quality',      // Primary tag
+  tag2: 'speed',        // Secondary tag (optional)
+});
+console.log(`Feedback Index: ${feedbackResult.feedbackIndex}`);
+
+// Get aggregated summary
+const summary = await reputationService.getSummary(BigInt(42));
+console.log(`Count: ${summary.count}, Sum: ${summary.summaryValue}`);
+
+// Get all clients who gave feedback
+const clients = await reputationService.getClients(BigInt(42));
+
+// Read specific feedback
+const feedback = await reputationService.readFeedback(
+  BigInt(42),
+  '0xClientAddress...',
+  BigInt(1)
+);
+
+// Revoke feedback
+await reputationService.revokeFeedback(BigInt(42), BigInt(1));
+```
+
+### Key Differences from Legacy Service
+
+| Feature | Official Services | Legacy ERC8004Service |
+|---------|-------------------|----------------------|
+| Agent ID | `bigint` (uint256) | `string` |
+| Contracts | IdentityRegistry + ReputationRegistry | Custom single contract |
+| Chain | ETH Sepolia (official deployment) | Configurable |
+| Use Case | Official ERC-8004 spec | Babylon + custom registries |
+
+### Official Contract Addresses
+
+| Chain | IdentityRegistry | ReputationRegistry |
+|-------|------------------|-------------------|
+| ETH Sepolia | `0x8004A818BFB912233c491871b3d84c89A494BD9e` | `0x8004B663056A597Dffe9eCcC1965A193B7388713` |
+
+---
+
+## Legacy Service (ERC8004Service)
+
+The following documentation covers the legacy `ERC8004Service`, which is maintained for backward compatibility with `plugin-babylon` and custom registry implementations.
+
+---
 
 ## Quick Start
 

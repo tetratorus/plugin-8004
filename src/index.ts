@@ -1,8 +1,12 @@
 import type { IAgentRuntime, Plugin } from '@elizaos/core';
 import { logger } from '@elizaos/core';
 import { ERC8004Service } from './service';
-import { ERC8004_SERVICE_NAME } from './constants';
+import { ERC8004_SERVICE_NAME, PLUGIN_NAME, PLUGIN_DESCRIPTION } from './constants';
+import { IdentityService } from './services/identity-service';
+import { ReputationService } from './services/reputation-service';
 import { registerAgentAction } from './actions/registerAgent';
+import { registerAgentERC8004Action } from './actions/register-agent-erc8004';
+import { giveFeedbackAction } from './actions/give-feedback';
 import { checkReputationAction } from './actions/checkReputation';
 import { endorseAgentAction } from './actions/endorseAgent';
 import { penalizeAgentAction } from './actions/penalizeAgent';
@@ -14,11 +18,13 @@ import { registrationStatusProvider } from './providers/registrationStatusProvid
 import type { ERC8004ConfigOptions } from './environment';
 
 export const erc8004Plugin: Plugin = {
-    name: ERC8004_SERVICE_NAME,
-    description: 'ERC-8004 on-chain reputation and identity system for autonomous agents',
+    name: PLUGIN_NAME,
+    description: PLUGIN_DESCRIPTION,
 
     actions: [
-        registerAgentAction,
+        registerAgentERC8004Action,  // Official ERC-8004 registration (takes precedence)
+        giveFeedbackAction,          // Official ERC-8004 feedback
+        registerAgentAction,         // Legacy registration (for plugin-babylon routing)
         checkReputationAction,
         endorseAgentAction,
         penalizeAgentAction,
@@ -31,19 +37,15 @@ export const erc8004Plugin: Plugin = {
 
     providers: [reputationProvider, registrationStatusProvider],
 
-    services: [ERC8004Service],
+    services: [
+        ERC8004Service,      // Legacy service (for plugin-babylon compatibility)
+        IdentityService,     // Official ERC-8004 IdentityRegistry
+        ReputationService,   // Official ERC-8004 ReputationRegistry
+    ],
 
     init: async (_config: Record<string, string>, runtime: IAgentRuntime) => {
         logger.info('Initializing ERC-8004 plugin');
-
-        // Don't block init waiting for services - the service will be registered by the runtime
-        // after all plugins finish initializing. Services wait for initPromise to resolve,
-        // so we can't wait for them here without causing a deadlock.
-
-        // The service is defined in the services array and will be registered automatically
-        // by the runtime after init completes. No need to wait for it here.
-
-        logger.info('ERC-8004 plugin initialized - service will be available after runtime initialization completes');
+        logger.info('ERC-8004 plugin initialized - services will be available after runtime initialization completes');
     },
 };
 
@@ -53,6 +55,18 @@ export * from './constants';
 export * from './service';
 export * from './environment';
 export * from './registry-manager';
+
+// New official ERC-8004 exports
+export * from './chain-registry';
+export * from './abis';
+export * from './provider';
+export * from './services';
+export * from './utils/context-resolver';
+export * from './utils/agent-uri';
+
+// Action exports
+export { registerAgentERC8004Action } from './actions/register-agent-erc8004';
+export { giveFeedbackAction } from './actions/give-feedback';
 export {
     registerAgentAction,
     checkReputationAction,
