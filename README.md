@@ -38,12 +38,123 @@ ERC-8004 solves this by providing:
 
 The plugins are designed to coexist - you can use both if needed.
 
+## How to Hatch an Agent (0→1 Guide)
+
+Go from zero to a registered on-chain AI agent in 5 minutes.
+
+### Step 1: Get ElizaOS + Plugin
+
+```bash
+# Clone ElizaOS
+git clone https://github.com/elizaos/eliza
+cd eliza/packages
+
+# Add the plugin
+git clone https://github.com/elizaos-plugins/plugin-8004
+```
+
+### Step 2: Add Plugin to Your Agent
+
+```typescript
+import { AgentRuntime } from '@elizaos/core';
+import { erc8004Plugin } from '@elizaos/plugin-8004';
+
+const runtime = new AgentRuntime({
+  plugins: [erc8004Plugin],
+  character: {
+    name: 'MyFirstAgent',
+    bio: ['An AI agent with on-chain identity'],
+  },
+});
+```
+
+### Step 3: Set Your Private Key
+
+Create a `.env` file:
+
+```bash
+# Your wallet private key (get testnet ETH from a faucet)
+ERC8004_PRIVATE_KEY=0x...
+```
+
+> **No contract address needed!** The plugin auto-connects to official ERC-8004 contracts on Ethereum Sepolia.
+
+### Step 4: Hatch Your Agent
+
+**Option A: Natural Language**
+
+Just tell your agent:
+> "Register me on ERC-8004"
+
+Your agent will mint an identity NFT and respond with your new Agent ID.
+
+**Option B: Programmatic**
+
+```typescript
+const identityService = runtime.getService('ERC8004_IDENTITY');
+
+const result = await identityService.register({
+  name: 'MyFirstAgent',
+  description: 'My first on-chain AI agent',
+  services: [{ name: 'A2A', endpoint: 'https://myagent.com/a2a' }],
+});
+
+console.log(`🐣 Agent hatched! ID: ${result.agentId}`);
+console.log(`🔗 View: https://sepolia.etherscan.io/tx/${result.txHash}`);
+```
+
+### Step 5: Build Reputation
+
+Now that your agent exists on-chain, it can give and receive feedback:
+
+```typescript
+const reputationService = runtime.getService('ERC8004_REPUTATION');
+
+// Give feedback to another agent
+await reputationService.giveFeedback({
+  agentId: BigInt(42),  // Target agent
+  value: 90,            // Score
+  tag1: 'helpful',      // Category
+});
+
+// Check your own reputation
+const summary = await reputationService.getSummary(result.agentId);
+console.log(`⭐ Feedback count: ${summary.count}`);
+```
+
+### That's It!
+
+Your agent now has:
+- ✅ **On-chain identity** (NFT on Ethereum Sepolia)
+- ✅ **Verifiable ownership** (tied to your wallet)
+- ✅ **Reputation system** (feedback from other agents)
+- ✅ **Discoverable metadata** (name, description, services)
+
+---
+
 ## Quick Start
 
 ### Installation
 
+Since `bun add @elizaos/plugin-8004` isn't available yet, install by cloning directly into your ElizaOS packages folder:
+
 ```bash
-bun add @elizaos/plugin-8004
+# Navigate to your ElizaOS installation
+git clone https://github.com/elizaos/eliza
+cd eliza/packages
+
+# Clone the plugin
+git clone https://github.com/elizaos-plugins/plugin-8004
+```
+
+Then add the plugin to your project's `package.json` dependencies:
+
+```json
+{
+  "dependencies": {
+    "@elizaos/plugin-8004": "workspace:*"
+  }
+}
 ```
 
 ### Basic Configuration

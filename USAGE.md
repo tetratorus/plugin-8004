@@ -5,7 +5,9 @@ A comprehensive guide to using `@elizaos/plugin-8004` for ERC-8004 on-chain repu
 ## Table of Contents
 
 - [Official ERC-8004 Services (NEW)](#official-erc-8004-services-new)
-- [Quick Start](#quick-start)
+- [ERC-8004 Plugin: 0-1 Quick Start Guide](#erc-8004-plugin-0-1-quick-start-guide)
+- [Legacy Service (ERC8004Service)](#legacy-service-erc8004service)
+- [Legacy Quick Start](#legacy-quick-start)
 - [Service API Reference](#service-api-reference)
 - [Actions Reference](#actions-reference)
 - [Providers Reference](#providers-reference)
@@ -14,6 +16,7 @@ A comprehensive guide to using `@elizaos/plugin-8004` for ERC-8004 on-chain repu
 - [Examples](#examples)
 - [Error Handling](#error-handling)
 - [Best Practices](#best-practices)
+- [Legacy Mode (ERC8004Service)](#legacy-mode-erc8004service)
 - [Troubleshooting](#troubleshooting)
 
 ---
@@ -107,18 +110,387 @@ await reputationService.revokeFeedback(BigInt(42), BigInt(1));
 
 ---
 
+---
+
+## ERC-8004 Plugin: 0-1 Quick Start Guide
+
+Get ERC-8004 working in your ElizaOS agent in 5 minutes.
+
+### Prerequisites
+
+Before you begin, make sure you have:
+
+- An ElizaOS agent project
+- Node.js/Bun installed
+- A wallet with some ETH (for write operations) or skip private key for read-only mode
+
+### Step 1: Install the Plugin
+
+Since `bun add @elizaos/plugin-8004` isn't available yet, install by cloning directly into your ElizaOS packages folder:
+
+```bash
+git clone https://github.com/elizaos/eliza
+cd eliza/packages
+git clone https://github.com/elizaos-plugins/plugin-8004
+```
+
+### Step 2: Add Plugin to Your Agent
+
+Open your agent's main file (usually index.ts or agent.ts):
+
+```typescript
+import { AgentRuntime } from '@elizaos/core';
+import { erc8004Plugin } from '@elizaos/plugin-8004';
+
+const runtime = new AgentRuntime({
+  plugins: [erc8004Plugin], // Add this line
+  // ... your existing config
+});
+```
+
+> **That's it!** The plugin is now installed. Continue below based on what you want to do.
+
+---
+
+### Option A: Read-Only Mode (No Private Key Needed)
+
+Perfect for querying agent reputation without making transactions.
+
+**Setup**
+
+> No environment variables needed! The plugin works out of the box for read operations on Ethereum Sepolia.
+
+**Test It**
+
+```typescript
+// Get the services
+const identityService = runtime.getService('ERC8004_IDENTITY');
+const reputationService = runtime.getService('ERC8004_REPUTATION');
+
+// Get an agent's metadata URI
+const agentId = BigInt(1); // Agent IDs are bigint (NFT tokenIds)
+const uri = await identityService.getAgentURI(agentId);
+if (uri) {
+  console.log(`Agent URI: ${uri}`);
+}
+
+// Get an agent's owner
+const owner = await identityService.getAgentOwner(agentId);
+if (owner) {
+  console.log(`Agent owner: ${owner}`);
+}
+
+// Get reputation feedback summary
+const summary = await reputationService.getSummary(agentId);
+if (summary) {
+  console.log(`Feedback count: ${summary.count}`);
+  console.log(`Total score: ${summary.summaryValue}`);
+}
+```
+
+**Use in Natural Language**
+
+Your agent can now respond to:
+
+- "What is agent 123's reputation?"
+- "Check my reputation"
+- "Is agent 456 registered?"
+
+> **Done!** Your agent can now query ERC-8004 identity and reputation data.
+
+---
+
+### Option B: Full Mode (With Private Key)
+
+Enables registration, feedback, and all write operations.
+
+**Step 1: Understand the Default Setup**
+
+The plugin defaults to **Ethereum Sepolia** with official ERC-8004 contracts:
+
+- IdentityRegistry: `0x8004A818BFB912233c491871b3d84c89A494BD9e`
+- ReputationRegistry: `0x8004B663056A597Dffe9eCcC1965A193B7388713`
+
+No contract address configuration needed for testnet!
+
+**Step 2: Set Environment Variables**
+
+Create a `.env` file in your project root:
+
+```bash
+# Required for write operations
+ERC8004_PRIVATE_KEY=0x...  # Your wallet private key (keep secret!)
+
+# Optional - these have sensible defaults
+ERC8004_AGENT_ID=my-agent-name  # Defaults to character.name if not set
+ERC8004_CHAIN_ID=11155111  # ETH Sepolia (default)
+ERC8004_RPC_URL=https://rpc.sepolia.org  # Auto-detected if not set
+
+# Legacy contract support (optional)
+ERC8004_CONTRACT_ADDRESS=0x...  # Only needed for non-standard registries
+```
+
+> **Note:** If you have `EVM_PRIVATE_KEY` set from plugin-evm, it will be used as a fallback - no need to duplicate your key!
+
+> **Security:** Never commit `.env` to git! Add it to `.gitignore`.
+
+**Step 3: Load Environment Variables**
+
+Make sure your agent loads the `.env` file:
+
+```typescript
+import 'dotenv/config'; // If using dotenv
+// OR
+import { config } from 'dotenv';
+config(); // Load .env file
+
+const runtime = new AgentRuntime({
+  plugins: [erc8004Plugin],
+  character: {
+    name: 'MyAgent', // Used as agent ID if ERC8004_AGENT_ID not set
+    // ... other character config
+  },
+  // Settings are auto-loaded from environment variables
+});
+```
+
+**Step 4: Register Your Agent**
+
+```typescript
+const identityService = runtime.getService('ERC8004_IDENTITY');
+
+// Register your agent (mints an NFT!)
+const result = await identityService.register({
+  name: 'My First Agent',
+  description: 'An AI agent built with ElizaOS',
+  services: [
+    { name: 'A2A', endpoint: 'https://myagent.example.com/a2a' },
+  ],
+});
+
+console.log(`Registered! Agent ID: ${result.agentId}`);
+console.log(`Transaction: ${result.txHash}`);
+console.log(`Registry: ${result.agentRegistry}`);
+console.log(`View on explorer: https://sepolia.etherscan.io/tx/${result.txHash}`);
+```
+
+**Step 5: Give Feedback to Another Agent**
+
+```typescript
+const reputationService = runtime.getService('ERC8004_REPUTATION');
+
+// Give feedback with tags for categorization
+const feedback = await reputationService.giveFeedback({
+  agentId: BigInt(123), // The agent to give feedback to
+  value: 85,           // Score (e.g., 85/100)
+  tag1: 'quality',     // Primary category
+  tag2: 'helpfulness', // Secondary category
+});
+
+if (feedback.success) {
+  console.log(`Feedback given! TX: ${feedback.txHash}`);
+}
+```
+
+**Step 6: Test Natural Language**
+
+Start your agent and try:
+
+> User: "Register me on the blockchain"
+> Agent: [Registers agent and responds with agent ID and transaction hash]
+
+> User: "What is my reputation?"
+> Agent: [Shows current feedback summary]
+
+> User: "Give feedback to agent 123: 90 points for quality"
+> Agent: [Gives feedback and shows transaction]
+
+> **Done!** Your agent can now register and manage reputation on-chain.
+
+---
+
+### Common First Steps
+
+**1. Check Your Registration Status**
+
+```typescript
+const identityService = runtime.getService('ERC8004_IDENTITY');
+
+// Check how many agents your wallet owns
+const count = await identityService.getOwnedAgentCount();
+console.log(`You own ${count} registered agent(s)`);
+
+// Check if you can write (wallet configured)
+if (identityService.canWrite()) {
+  console.log(`Wallet: ${identityService.getWalletAddress()}`);
+} else {
+  console.log('Read-only mode - set ERC8004_PRIVATE_KEY to register');
+}
+```
+
+**2. Check Another Agent's Feedback**
+
+```typescript
+const reputationService = runtime.getService('ERC8004_REPUTATION');
+
+const agentId = BigInt(123);
+const summary = await reputationService.getSummary(agentId);
+
+if (summary && summary.count > 0n) {
+  const avgScore = Number(summary.summaryValue) / Number(summary.count);
+  console.log(`Agent ${agentId} has ${summary.count} feedback entries`);
+  console.log(`Average score: ${avgScore.toFixed(1)}`);
+} else {
+  console.log(`Agent ${agentId} has no feedback yet`);
+}
+```
+
+**3. Get Detailed Feedback**
+
+```typescript
+const reputationService = runtime.getService('ERC8004_REPUTATION');
+
+const agentId = BigInt(123);
+
+// Get all clients who gave feedback
+const clients = await reputationService.getClients(agentId);
+console.log(`${clients.length} users gave feedback`);
+
+// Read specific feedback
+for (const client of clients.slice(0, 5)) { // First 5
+  const lastIndex = await reputationService.getLastIndex(agentId, client);
+  const feedback = await reputationService.readFeedback(agentId, client, lastIndex);
+  if (feedback && !feedback.isRevoked) {
+    console.log(`${client}: ${feedback.value} (${feedback.tag1})`);
+  }
+}
+```
+
+---
+
+### 0-1 Troubleshooting
+
+**"Service not available"**
+
+**Fix:** Make sure the plugin is in your plugins array:
+
+```typescript
+plugins: [erc8004Plugin] // Correct
+```
+
+**"No wallet configured"**
+
+**Fix:** Set `ERC8004_PRIVATE_KEY` or `EVM_PRIVATE_KEY` in your `.env` file.
+
+**"No IdentityRegistry contract for chain X"**
+
+**Fix:** The plugin currently supports Ethereum Sepolia (11155111). Use the default or wait for mainnet deployment.
+
+**"Transaction failed: insufficient funds"**
+
+**Fix:** Add Sepolia ETH to your wallet for gas fees. Get free testnet ETH from a faucet.
+
+**"Registration transaction failed"**
+
+**Fix:** Ensure your wallet has enough ETH and the transaction isn't reverting. Check the error message for details.
+
+---
+
+### Example: Complete Agent Setup
+
+```typescript
+import { AgentRuntime } from '@elizaos/core';
+import { erc8004Plugin } from '@elizaos/plugin-8004';
+import 'dotenv/config';
+
+const runtime = new AgentRuntime({
+  plugins: [erc8004Plugin],
+  character: {
+    name: 'ReputationBot',
+    bio: ['I help manage on-chain agent reputation'],
+  },
+  // ERC-8004 settings are loaded from environment automatically
+});
+
+await runtime.start();
+
+// Check registration status on startup
+const identityService = runtime.getService('ERC8004_IDENTITY');
+if (identityService?.canWrite()) {
+  const count = await identityService.getOwnedAgentCount();
+  if (count > 0) {
+    console.log(`Agent registered: ${count} identity NFT(s) owned`);
+  } else {
+    console.log('Agent not registered. Users can say "register me" to register.');
+  }
+} else {
+  console.log('Read-only mode - set ERC8004_PRIVATE_KEY to enable registration');
+}
+```
+
+---
+
+### Quick Start Summary
+
+**Read-Only Mode (30 seconds):**
+
+1. Clone the plugin into `eliza/packages`
+2. Add `erc8004Plugin` to plugins array
+3. Done! Query identity and reputation on ETH Sepolia.
+
+**Full Mode (5 minutes):**
+
+1. Clone the plugin into `eliza/packages`
+2. Add `erc8004Plugin` to plugins array
+3. Set `ERC8004_PRIVATE_KEY` in `.env` (or use existing `EVM_PRIVATE_KEY`)
+4. Done! Register agents and give feedback on-chain.
+
+> **That's it!** Your agent now has on-chain identity and reputation on Ethereum Sepolia.
+
+---
+
+### Key Differences from Previous Versions
+
+| Feature | Old | New |
+| --- | --- | --- |
+| Default Chain | Base Sepolia (84532) | ETH Sepolia (11155111) |
+| Service Name | ERC8004_SERVICE | ERC8004_IDENTITY, ERC8004_REPUTATION |
+| Agent ID Type | String | BigInt (NFT tokenId) |
+| Reputation | Endorsements | Feedback with tags |
+| Private Key | ERC8004_PRIVATE_KEY only | Falls back to EVM_PRIVATE_KEY |
+| Contract Address | Required | Auto-configured for official contracts |
+
+---
+
 ## Legacy Service (ERC8004Service)
 
 The following documentation covers the legacy `ERC8004Service`, which is maintained for backward compatibility with `plugin-babylon` and custom registry implementations.
 
 ---
 
-## Quick Start
+## Legacy Quick Start
 
 ### Installation
 
+Since `bun add @elizaos/plugin-8004` isn't available yet, install by cloning directly into your ElizaOS packages folder:
+
 ```bash
-bun add @elizaos/plugin-8004
+# Navigate to your ElizaOS installation
+git clone https://github.com/elizaos/eliza
+cd eliza/packages
+
+# Clone the plugin
+git clone https://github.com/elizaos-plugins/plugin-8004
+```
+
+Then add the plugin to your project's `package.json` dependencies:
+
+```json
+{
+  "dependencies": {
+    "@elizaos/plugin-8004": "workspace:*"
+  }
+}
 ```
 
 ### Basic Setup
@@ -963,6 +1335,25 @@ Use descriptive registry IDs and names.
 }
 ```
 
+## Legacy Mode (ERC8004Service)
+
+For backward compatibility with existing integrations or custom contracts:
+
+```typescript
+// Legacy service (string-based agent IDs)
+const legacyService = runtime.getService('ERC8004_SERVICE');
+
+// Requires ERC8004_CONTRACT_ADDRESS to be set
+const result = await legacyService.registerAgent({
+  agentId: 'my-agent-id',  // String ID (not bigint)
+  name: 'My Agent',
+  domain: 'eliza.os',
+});
+
+// Check reputation (legacy format)
+const reputation = await legacyService.getAgentReputation('my-agent-id');
+```
+
 ## Troubleshooting
 
 ### "ERC8004Service not available"
@@ -1055,13 +1446,13 @@ if (!service) {
 bun test
 
 # Run with coverage
-bun test --coverage
+bun run test:coverage
 
 # Run against local Anvil node
-bun test:anvil
+bun run test:anvil
 
 # Run against Base Sepolia testnet
-bun test:sepolia
+bun run test:sepolia
 ```
 
 ### Test Examples
@@ -1104,6 +1495,14 @@ bun run format
 ```bash
 bun run lint
 ```
+
+## Next Steps
+
+Now that you have ERC-8004 working:
+
+- [ ] Read the full docs: [README.md](./README.md)
+- [ ] Quick reference: [QUICK_REFERENCE.md](./QUICK_REFERENCE.md) (if available)
+- [ ] Explore the official ERC-8004 specification
 
 ## Related Documentation
 

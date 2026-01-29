@@ -199,9 +199,10 @@ function generateSettingsTable(runtime: IAgentRuntime, settings: SettingConfig[]
     // Table rows
     for (const setting of settings) {
         const rawValue = runtime.getSetting(setting.key);
+        const rawValueStr = rawValue ? String(rawValue) : undefined;
         const isUserSet = !!rawValue;
-        const displayValue = rawValue || setting.defaultValue || '(not set)';
-        const maskedValue = setting.isSecret && rawValue ? maskValue(rawValue) : displayValue;
+        const displayValue = rawValueStr || setting.defaultValue || '(not set)';
+        const maskedValue = setting.isSecret && rawValueStr ? maskValue(rawValueStr) : displayValue;
 
         // Setting name
         const nameText = truncate(setting.key, COL_NAME);

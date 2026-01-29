@@ -14,6 +14,8 @@ bun run anvil
 bun run setup:test
 ```
 
+> **Note**: Commands assume you're in the `plugin-8004` directory.
+
 That's it! The tests will deploy a mock ERC-8004 contract to your local Anvil instance and run the full integration test suite.
 
 ## 📋 Step-by-Step
@@ -30,7 +32,6 @@ foundryup
 Open a terminal and start Anvil:
 
 ```bash
-cd packages/plugin-8004
 bun run anvil
 ```
 
@@ -47,7 +48,6 @@ Anvil provides 10 test accounts with 10,000 ETH each.
 In a new terminal:
 
 ```bash
-cd packages/plugin-8004
 bun run deploy:test
 ```
 
@@ -221,9 +221,8 @@ export DEPLOYER_PRIVATE_KEY=0x... # Your testnet wallet private key
 #### Quick Deploy to Base Sepolia
 
 ```bash
-cd packages/plugin-8004/__tests__
 export DEPLOYER_PRIVATE_KEY=0x... # Your testnet private key
-bash deploy-sepolia.sh
+bun run deploy:sepolia
 ```
 
 The script will:
@@ -247,12 +246,12 @@ export ERC8004_PRIVATE_KEY=$DEPLOYER_PRIVATE_KEY
 bun test
 ```
 
-#### Manual Deployment (Alternative)
+#### Manual Deployment
 
-If you prefer manual deployment:
+Deploy the mock contract manually:
 
 ```bash
-cd packages/plugin-8004/__tests__
+cd __tests__
 
 # Deploy
 forge create \
@@ -410,11 +409,9 @@ jobs:
       
       - name: Deploy test contract
         run: bun run deploy:test
-        working-directory: packages/plugin-8004
       
       - name: Run on-chain tests
         run: bun test
-        working-directory: packages/plugin-8004
 ```
 
 ## 📈 Performance Tips

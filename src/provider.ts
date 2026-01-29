@@ -94,7 +94,8 @@ export class ERC8004Provider {
         // WHY CONTINUE WITHOUT WALLET: Read-only mode is valid and useful.
         // Many users want to query agent info or reputation without ever writing.
         // We only need a wallet for register/feedback operations.
-        if (privateKey) {
+        const privateKeyStr = privateKey && typeof privateKey === 'string' ? privateKey : undefined;
+        if (privateKeyStr) {
             try {
                 const defaultProvider = this.providers.get(this.defaultChainId);
                 if (!defaultProvider) {
@@ -103,7 +104,7 @@ export class ERC8004Provider {
                 // WHY CONNECT TO DEFAULT PROVIDER: Wallet needs a provider to estimate
                 // gas and get nonces. We connect to default; getWallet(chainId) reconnects
                 // to the appropriate chain when called.
-                this.wallet = new ethers.Wallet(privateKey, defaultProvider);
+                this.wallet = new ethers.Wallet(privateKeyStr, defaultProvider);
                 this.runtime.logger.info(`ERC8004Provider: Wallet initialized - ${this.wallet.address}`);
             } catch (error) {
                 this.runtime.logger.error(`ERC8004Provider: Failed to create wallet: ${error}`);

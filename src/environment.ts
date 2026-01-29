@@ -142,10 +142,11 @@ export async function validateERC8004Config(
             }
             if (!privateKey && evmPrivateKey) {
                 privateKey = evmPrivateKey;
+                const evmPrivateKeyStr = typeof evmPrivateKey === 'string' ? evmPrivateKey : String(evmPrivateKey);
                 runtime.logger?.debug({
-                    keyLength: evmPrivateKey?.length,
-                    keyPrefix: evmPrivateKey?.substring(0, 4),
-                    has0x: evmPrivateKey?.startsWith('0x'),
+                    keyLength: evmPrivateKeyStr?.length,
+                    keyPrefix: evmPrivateKeyStr?.substring(0, 4),
+                    has0x: evmPrivateKeyStr?.startsWith('0x'),
                 }, 'ERC-8004: Using EVM_PRIVATE_KEY as fallback for private key');
             }
 
@@ -172,19 +173,26 @@ export async function validateERC8004Config(
             agentId = runtime.agentId;
         }
 
+        // Coerce all values to strings for Zod validation (runtime.getSetting can return string | number | true)
+        const toStringOrUndefined = (val: unknown): string | undefined => {
+            if (val === undefined || val === null || val === '') return undefined;
+            return typeof val === 'string' ? val : String(val);
+        };
+
         const settings = {
-            ERC8004_RPC_URL: rpcUrl,
-            ERC8004_CHAIN_ID: chainId,
-            ERC8004_CONTRACT_ADDRESS: contractAddress,
-            ERC8004_PRIVATE_KEY: privateKey,
-            ERC8004_AGENT_ID: agentId,
+            ERC8004_RPC_URL: toStringOrUndefined(rpcUrl),
+            ERC8004_CHAIN_ID: toStringOrUndefined(chainId),
+            ERC8004_CONTRACT_ADDRESS: toStringOrUndefined(contractAddress),
+            ERC8004_PRIVATE_KEY: toStringOrUndefined(privateKey),
+            ERC8004_AGENT_ID: toStringOrUndefined(agentId),
         };
 
         // Debug log before validation
+        const privateKeyStr = typeof privateKey === 'string' ? privateKey : privateKey ? String(privateKey) : undefined;
         runtime.logger?.debug({
             hasPrivateKey: !!privateKey,
-            privateKeyLength: privateKey?.length,
-            privateKeyPrefix: privateKey?.substring(0, 4),
+            privateKeyLength: privateKeyStr?.length,
+            privateKeyPrefix: privateKeyStr?.substring(0, 4),
         }, 'ERC-8004: Settings before Zod validation');
 
         const validatedConfig = await ERC8004SettingsSchema.parseAsync(settings);

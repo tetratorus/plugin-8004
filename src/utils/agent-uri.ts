@@ -96,7 +96,7 @@ export async function fetchRegistrationFile(uri: string): Promise<AgentRegistrat
             const cid = uri.slice(7);
             const response = await fetch(`https://ipfs.io/ipfs/${cid}`);
             if (!response.ok) return null;
-            return await response.json();
+            return await response.json() as AgentRegistrationFile;
         }
 
         // HTTP(S) URI - fetch directly
@@ -104,7 +104,7 @@ export async function fetchRegistrationFile(uri: string): Promise<AgentRegistrat
         if (uri.startsWith('http://') || uri.startsWith('https://')) {
             const response = await fetch(uri);
             if (!response.ok) return null;
-            return await response.json();
+            return await response.json() as AgentRegistrationFile;
         }
 
         return null;

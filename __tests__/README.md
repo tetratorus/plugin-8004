@@ -41,7 +41,6 @@ forge create --rpc-url http://localhost:8545 \
 We've provided a minimal mock contract for testing:
 
 ```bash
-cd packages/plugin-8004
 bun run deploy:test
 ```
 
