@@ -1,6 +1,6 @@
 {
     "name": "@elizaos/plugin-8004",
-    "version": "1.0.0",
+    "version": "1.0.1-alpha.0",
     "type": "module",
     "main": "dist/index.js",
     "module": "dist/index.js",
