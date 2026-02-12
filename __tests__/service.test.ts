@@ -18,7 +18,13 @@ import { ethers } from 'ethers';
  *    - ERC8004_PRIVATE_KEY (default: Anvil test key)
  */
 
-describe('ERC8004Service - On-Chain Integration Tests', () => {
+const RUN_ONCHAIN_TESTS =
+  process.env.ERC8004_RUN_ONCHAIN === '1' ||
+  (process.env.ERC8004_CONTRACT_ADDRESS || '').trim().length > 0;
+
+const describeOnchain = RUN_ONCHAIN_TESTS ? describe : describe.skip;
+
+describeOnchain('ERC8004Service - On-Chain Integration Tests', () => {
     let service: ERC8004Service;
     let mockRuntime: IAgentRuntime;
     let testAgentId: string;
