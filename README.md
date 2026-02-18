@@ -1,10 +1,10 @@
 # @elizaos/plugin-8004
 
-Official ERC-8004 on-chain identity and reputation plugin for ElizaOS autonomous agents.
+Official ERC-8004 on-chain identity and reputation plugin for elizaOS autonomous agents.
 
 ## What It Is
 
-`@elizaos/plugin-8004` provides a complete implementation of the [official ERC-8004 standard](https://eips.ethereum.org/EIPS/eip-8004) for on-chain agent identity and reputation management. It enables your ElizaOS agents to:
+`@elizaos/plugin-8004` provides a complete implementation of the [official ERC-8004 standard](https://eips.ethereum.org/EIPS/eip-8004) for on-chain agent identity and reputation management. It enables your elizaOS agents to:
 
 - **Register on-chain identity** via the IdentityRegistry (ERC-721 NFT)
 - **Give and receive feedback** via the ReputationRegistry
@@ -48,10 +48,10 @@ Official ERC-8004 uses **split registries** (IdentityRegistry + ReputationRegist
 
 Go from zero to a registered on-chain AI agent in 5 minutes.
 
-### Step 1: Get ElizaOS + Plugin
+### Step 1: Get elizaOS + Plugin
 
 ```bash
-# Clone ElizaOS
+# Clone elizaOS
 git clone https://github.com/elizaos/eliza
 cd eliza/packages
 
@@ -142,10 +142,10 @@ Your agent now has:
 
 ### Installation
 
-Since `bun add @elizaos/plugin-8004` isn't available yet, install by cloning directly into your ElizaOS packages folder:
+Since `bun add @elizaos/plugin-8004` isn't available yet, install by cloning directly into your elizaOS packages folder:
 
 ```bash
-# Navigate to your ElizaOS installation
+# Navigate to your elizaOS installation
 git clone https://github.com/elizaos/eliza
 cd eliza/packages
 
@@ -499,7 +499,7 @@ bun run format
 - [USAGE.md](./USAGE.md) - Detailed API reference and service usage
 - [CHANGELOG.md](./CHANGELOG.md) - Version history and rationale for changes (including why dual-path and agent resolution exist)
 
-## Related 8004 ElizaOS plugins
+## Related 8004 elizaOS plugins
 
 - [plugin-babylon](https://github.com/elizaos-plugins/plugin-babylon) - Babylon prediction markets, perpetuals, social, and identity
 - [plugin-agent0](https://github.com/elizaos-plugins/plugin-agent0) - Agent0 SDK: discovery, feedback, and reputation on the Agent0 network

@@ -46,7 +46,7 @@ import { SERVICE_NAMES } from '../types';
 /**
  * Service for interacting with official ERC-8004 IdentityRegistry.
  * 
- * WHY EXTEND Service: ElizaOS services have lifecycle management (start/stop),
+ * WHY EXTEND Service: elizaOS services have lifecycle management (start/stop),
  * are registered with the runtime, and can be retrieved via runtime.getService().
  * This is the standard pattern for stateful plugin components.
  */

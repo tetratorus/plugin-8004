@@ -114,19 +114,19 @@ await reputationService.revokeFeedback(BigInt(42), BigInt(1));
 
 ## ERC-8004 Plugin: 0-1 Quick Start Guide
 
-Get ERC-8004 working in your ElizaOS agent in 5 minutes.
+Get ERC-8004 working in your elizaOS agent in 5 minutes.
 
 ### Prerequisites
 
 Before you begin, make sure you have:
 
-- An ElizaOS agent project
+- An elizaOS agent project
 - Node.js/Bun installed
 - A wallet with some ETH (for write operations) or skip private key for read-only mode
 
 ### Step 1: Install the Plugin
 
-Since `bun add @elizaos/plugin-8004` isn't available yet, install by cloning directly into your ElizaOS packages folder:
+Since `bun add @elizaos/plugin-8004` isn't available yet, install by cloning directly into your elizaOS packages folder:
 
 ```bash
 git clone https://github.com/elizaos/eliza
@@ -262,7 +262,7 @@ const identityService = runtime.getService('ERC8004_IDENTITY');
 // Register your agent (mints an NFT!)
 const result = await identityService.register({
   name: 'My First Agent',
-  description: 'An AI agent built with ElizaOS',
+  description: 'An AI agent built with elizaOS',
   services: [
     { name: 'A2A', endpoint: 'https://myagent.example.com/a2a' },
   ],
@@ -472,10 +472,10 @@ The following documentation covers the legacy `ERC8004Service`, which is maintai
 
 ### Installation
 
-Since `bun add @elizaos/plugin-8004` isn't available yet, install by cloning directly into your ElizaOS packages folder:
+Since `bun add @elizaos/plugin-8004` isn't available yet, install by cloning directly into your elizaOS packages folder:
 
 ```bash
-# Navigate to your ElizaOS installation
+# Navigate to your elizaOS installation
 git clone https://github.com/elizaos/eliza
 cd eliza/packages
 
@@ -1508,4 +1508,4 @@ Now that you have ERC-8004 working:
 
 - [README.md](./README.md) - Overview and quick start guide
 - [ERC-8004 Standard](https://eips.ethereum.org/EIPS/eip-8004) - Official ERC-8004 specification
-- [ElizaOS Core](https://github.com/elizaos/eliza) - Core ElizaOS framework
+- [elizaOS Core](https://github.com/elizaos/eliza) - Core elizaOS framework

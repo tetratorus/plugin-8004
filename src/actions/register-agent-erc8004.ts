@@ -166,7 +166,7 @@ export const registerAgentERC8004Action: Action = {
         const name = info.name || runtime.character?.name || 'Agent';
         const bio = runtime.character?.bio;
         const bioText = Array.isArray(bio) ? bio.join(' ') : bio;
-        const description = info.description || bioText || `${name} - An ElizaOS agent`;
+        const description = info.description || bioText || `${name} - An elizaOS agent`;
 
         // Send progress message
         if (callback) {
