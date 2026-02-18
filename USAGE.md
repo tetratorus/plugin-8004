@@ -23,7 +23,7 @@ A comprehensive guide to using `@elizaos/plugin-8004` for ERC-8004 on-chain repu
 
 ## Official ERC-8004 Services (NEW)
 
-The plugin now includes dedicated services for the **official ERC-8004 specification**:
+The plugin now includes dedicated services for the **official ERC-8004 specification**. Set `ERC8004_AGENT_ID` to your **numeric** token ID (e.g. `42`) for official mode; use a **string** (e.g. `my-bot`) for legacy/custom registries. The same providers and CHECK_REPUTATION action work for both; the backend is chosen automatically from the type of `ERC8004_AGENT_ID`.
 
 ### IdentityService
 
@@ -100,7 +100,7 @@ await reputationService.revokeFeedback(BigInt(42), BigInt(1));
 | Agent ID | `bigint` (uint256) | `string` |
 | Contracts | IdentityRegistry + ReputationRegistry | Custom single contract |
 | Chain | ETH Sepolia (official deployment) | Configurable |
-| Use Case | Official ERC-8004 spec | Babylon + custom registries |
+| Use Case | Official ERC-8004 spec | Custom registries (legacy interface) |
 
 ### Official Contract Addresses
 
@@ -464,7 +464,7 @@ if (identityService?.canWrite()) {
 
 ## Legacy Service (ERC8004Service)
 
-The following documentation covers the legacy `ERC8004Service`, which is maintained for backward compatibility with `plugin-babylon` and custom registry implementations.
+The following documentation covers the legacy `ERC8004Service`, which is maintained for backward compatibility with custom registry implementations that use the legacy (string-based) interface.
 
 ---
 
@@ -771,7 +771,7 @@ Registers the agent in an ERC-8004 registry.
 - "Register me on the blockchain"
 - "Create my on-chain identity"
 - "Register agent my-bot with name MyBot on domain example.com"
-- "Register on Babylon"
+- "Register on [other network]"
 - "Register me as alice for AliceAI on discord.com"
 
 **Extracted Parameters**:
@@ -931,9 +931,9 @@ Lists all available ERC-8004 registries.
 ```
 📋 Available ERC-8004 Registries (2):
 
-1. **Babylon (Base Sepolia)** (babylon-base-sepolia)
+1. **Custom Registry (Base Sepolia)** (custom-base-sepolia)
    • Chain ID: 84532
-   • Contract: 0x4102F9b209796b53a18B063A438D05C7C9Af31A2
+   • Contract: 0x...
    • Status: Active
 
 2. **Standard Registry** (standard-base-sepolia)
@@ -954,7 +954,7 @@ Automatically injects reputation context into agent prompts before each response
 
 ```typescript
 {
-  text: "ERC-8004 Reputation Status (2 of 3 registries):\n\n**Babylon (Base Sepolia)** (babylon-base-sepolia):\n- Name: My Agent\n- Domain: eliza.os\n- Status: Active\n- Reputation Score: 150.00\n- Last Updated: 2025-01-15T12:00:00.000Z\n- Owner: 0x1234...5678\n\n**Summary:**\n- Total Registries: 3\n- Registered In: 2\n- Active Registrations: 2\n- Average Reputation: 125.00\n- Total Reputation: 250.00",
+  text: "ERC-8004 Reputation Status (2 of 3 registries):\n\n**Custom Registry (Base Sepolia)** (custom-base-sepolia):\n- Name: My Agent\n- Domain: eliza.os\n- Status: Active\n- Reputation Score: 150.00\n- Last Updated: 2025-01-15T12:00:00.000Z\n- Owner: 0x1234...5678\n\n**Summary:**\n- Total Registries: 3\n- Registered In: 2\n- Active Registrations: 2\n- Average Reputation: 125.00\n- Total Reputation: 250.00",
   values: {
     registered: true,
     agentId: "my-agent-123",
@@ -987,7 +987,7 @@ Provides registration status and configuration information.
 
 ```typescript
 {
-  text: "ERC-8004 Registration Status:\n\nRegistered in 2 of 3 registries.\n\n**Registered Registries:**\n- Babylon (Base Sepolia) (babylon-base-sepolia): Registered, Active, Reputation: 150.00\n\n**Not Registered In:**\n- Standard Registry (standard-base-sepolia): NOT registered\n\n**Configuration:**\n- Agent ID: my-agent-123\n- Wallet: 0x1234...5678\n- Write Mode: Enabled",
+  text: "ERC-8004 Registration Status:\n\nRegistered in 2 of 3 registries.\n\n**Registered Registries:**\n- Custom Registry (Base Sepolia) (custom-base-sepolia): Registered, Active, Reputation: 150.00\n\n**Not Registered In:**\n- Standard Registry (standard-base-sepolia): NOT registered\n\n**Configuration:**\n- Agent ID: my-agent-123\n- Wallet: 0x1234...5678\n- Write Mode: Enabled",
   values: {
     serviceAvailable: true,
     totalRegistries: 3,
@@ -1035,7 +1035,7 @@ await registerERC8004Registry(runtime, {
   chainId: 84532,
   contractAddress: '0x4102F9b209796b53a18B063A438D05C7C9Af31A2',
   rpcUrl: 'https://sepolia.base.org',
-  handlerType: 'standard', // or 'babylon' for custom handlers
+  handlerType: 'standard', // or a custom handler type for non-standard contracts
   isDefault: true,
 });
 ```
@@ -1050,7 +1050,7 @@ const registryManager = service.getRegistryManager();
 const registries = await registryManager.getRegistries();
 
 // Get a specific registry
-const registry = await registryManager.getRegistry('babylon-base-sepolia');
+const registry = await registryManager.getRegistry('custom-base-sepolia');
 
 // Add a registry
 await registryManager.addRegistry({
@@ -1324,8 +1324,8 @@ Use descriptive registry IDs and names.
 ```typescript
 // ✅ Good
 {
-  id: 'babylon-base-sepolia',
-  name: 'Babylon (Base Sepolia)',
+  id: 'custom-base-sepolia',
+  name: 'Custom Registry (Base Sepolia)',
 }
 
 // ❌ Bad

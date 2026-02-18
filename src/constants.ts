@@ -11,7 +11,7 @@ export { CHAINS, DEFAULT_CHAIN_KEY, getChain, getChainByChainId, getDefaultChain
 // Re-export from abis for convenience
 export { IDENTITY_REGISTRY_ABI, REPUTATION_REGISTRY_ABI, VALIDATION_REGISTRY_ABI } from './abis';
 
-// Legacy service name - kept for backward compatibility with plugin-babylon
+// Legacy service name - kept for backward compatibility with custom registries
 // New code should use SERVICE_NAMES from types.ts
 export const ERC8004_SERVICE_NAME = 'ERC8004_SERVICE';
 

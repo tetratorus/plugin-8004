@@ -72,6 +72,7 @@ Respond with a JSON markdown block containing only the extracted values. All fie
 
 IMPORTANT: Your response must ONLY contain the json block above. Do not include any text, thinking, or reasoning before or after this JSON block. Start your response immediately with \`\`\`json and end with \`\`\`.`;
 
+/** @deprecated For legacy/custom monolithic registries only. For official ERC-8004 use GIVE_FEEDBACK action. */
 export const endorseAgentAction: Action = {
     name: 'ENDORSE_AGENT_ERC8004',
     similes: ['ENDORSE_AGENT', 'INCREASE_REPUTATION', 'VOUCH_FOR_AGENT'],

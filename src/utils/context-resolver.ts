@@ -24,12 +24,11 @@
  * - "register on sepolia" → ETH_SEPOLIA ✓
  * - "register me" → default chain ✓
  * 
- * WHY THROW FOR BABYLON:
- * ----------------------
- * Babylon uses a different contract (different ABI, string-based agentId).
- * If we silently handled "register on babylon" with official ERC-8004 contracts,
- * the transaction would fail with a confusing error. Instead, we throw a helpful
- * error directing the user to plugin-babylon.
+ * WHY THROW FOR OTHER NETWORKS:
+ * -----------------------------
+ * Some networks are served by other plugins (different contract ABI). If we
+ * silently tried official ERC-8004 here, the transaction would fail. We throw
+ * a clear error so the user uses the plugin that provides identity for that network.
  * 
  * This is "fail fast" design - better to give a clear error than mysterious failures.
  */
@@ -62,23 +61,16 @@ const CHAIN_PATTERNS: Array<{ pattern: RegExp; chainKey: string }> = [
     // Base Mainnet - reserved for when official contracts deploy there
     { pattern: /\bon\s+base\s+mainnet\b/i, chainKey: 'BASE_MAINNET' },
     // NOTE: "on base" alone is intentionally NOT matched.
-    // WHY: Ambiguous - could mean Base Mainnet or Base Sepolia (where Babylon is).
-    // We require "on base mainnet" for clarity.
+    // WHY: Ambiguous - could mean Base Mainnet or Base Sepolia. We require "on base mainnet" for clarity.
 ];
 
 /**
- * Patterns that indicate Babylon context - MUST redirect to plugin-babylon.
- * 
- * WHY EXPLICIT REJECTION: Babylon uses a completely different contract interface.
- * If we tried to call official ERC-8004 register() with Babylon-style params,
- * the transaction would fail. Better to fail fast with a helpful message.
- * 
- * WHY BASE SEPOLIA = BABYLON: As of Jan 2026, the only ERC-8004-like contract
- * on Base Sepolia is Babylon's. This may change when official contracts deploy.
+ * Patterns that indicate a network handled by another plugin (different contract interface).
+ * We reject these so the user gets a clear error instead of a failed transaction.
  */
-const BABYLON_PATTERNS = [
+const OTHER_NETWORK_PATTERNS = [
     /\bon\s+babylon\b/i,
-    /\bon\s+base\s+sepolia\b/i,  // Babylon is on Base Sepolia
+    /\bon\s+base\s+sepolia\b/i,
 ];
 
 export interface ResolvedContext {
@@ -90,21 +82,19 @@ export interface ResolvedContext {
  * Resolve chain context from message text.
  * 
  * WHY ORDER MATTERS:
- * 1. Check Babylon FIRST - fail fast if user wants wrong plugin
+ * 1. Check other-network patterns FIRST - fail fast if user wants a different plugin
  * 2. Check explicit patterns - user specified a chain
  * 3. Fall back to default - no chain specified, use sensible default
  * 
- * @throws Error if Babylon is detected (user should use plugin-babylon)
+ * @throws Error if text indicates a network that is handled by another plugin
  */
 export function resolveContext(text: string, runtime: IAgentRuntime): ResolvedContext {
-    // STEP 1: Check for Babylon patterns - throw explicit error
-    // WHY FIRST: Catching this early gives the best user experience.
-    // They get a helpful redirect message instead of a confusing contract error.
-    for (const pattern of BABYLON_PATTERNS) {
+    // STEP 1: Check for networks handled by other plugins - throw clear error
+    for (const pattern of OTHER_NETWORK_PATTERNS) {
         if (pattern.test(text)) {
             throw new Error(
-                'Babylon registration is handled by plugin-babylon. ' +
-                'Use the REGISTER_BABYLON_AGENT action instead of REGISTER_AGENT_ERC8004.'
+                'Registration for this network is provided by another plugin. ' +
+                'Use the plugin that provides identity for your target network.'
             );
         }
     }
@@ -189,8 +179,8 @@ export function mentionsChain(text: string, chainKey: string): boolean {
 }
 
 /**
- * Check if text mentions Babylon (should redirect to plugin-babylon).
+ * Check if text mentions a network that is handled by another plugin.
  */
-export function mentionsBabylon(text: string): boolean {
-    return BABYLON_PATTERNS.some(p => p.test(text));
+export function mentionsOtherNetwork(text: string): boolean {
+    return OTHER_NETWORK_PATTERNS.some(p => p.test(text));
 }

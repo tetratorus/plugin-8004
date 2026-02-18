@@ -88,6 +88,7 @@ Respond with a JSON markdown block containing only the extracted values. All fie
 
 IMPORTANT: Your response must ONLY contain the json block above. Do not include any text, thinking, or reasoning before or after this JSON block. Start your response immediately with \`\`\`json and end with \`\`\`.`;
 
+/** @deprecated For legacy/custom monolithic registries only. For official ERC-8004 use REGISTER_AGENT_ERC8004 (register-agent-erc8004 action). */
 export const registerAgentAction: Action = {
     name: 'REGISTER_AGENT_ERC8004',
     similes: ['REGISTER_ON_CHAIN', 'CREATE_AGENT_IDENTITY', 'REGISTER_REPUTATION'],
@@ -168,7 +169,7 @@ Example response:
                 registrationTemplate += `\n}\n\`\`\`\n\n{{recentMessages}}\n\nExtract the following information about the requested agent registration:\n`;
                 registrationTemplate += paramDescriptions.join('\n');
                 registrationTemplate += '\n- Registry ID (optional - which registry to register in, defaults to first available)\n';
-                registrationTemplate += '  IMPORTANT: If a registry name is mentioned (e.g., "babylon", "Babylon"), you MUST use the EXACT registry ID from the list (e.g., "babylon-base-sepolia"). Do NOT use partial names or abbreviations. If unsure, use null.\n\n';
+                registrationTemplate += '  IMPORTANT: If a registry name is mentioned, you MUST use the EXACT registry ID from the list (e.g. "custom-base-sepolia"). Do NOT use partial names or abbreviations. If unsure, use null.\n\n';
             } else {
                 // Fallback to standard template
                 registrationTemplate += `    "agentId": "my-agent-123",
@@ -184,7 +185,7 @@ Extract the following information about the requested agent registration:
 - Agent name (display name for the agent)
 - Domain (the domain or service the agent operates on)
 - Registry ID (optional - which registry to register in, defaults to first available)
-  IMPORTANT: If a registry name is mentioned (e.g., "babylon", "Babylon"), you MUST use the EXACT registry ID from the list (e.g., "babylon-base-sepolia"). Do NOT use partial names or abbreviations. If unsure, use null.
+  IMPORTANT: If a registry name is mentioned, you MUST use the EXACT registry ID from the list (e.g. "custom-base-sepolia"). Do NOT use partial names or abbreviations. If unsure, use null.
 
 `;
             }
@@ -193,13 +194,12 @@ Extract the following information about the requested agent registration:
 - "Register agent my-bot with name MyBot on domain example.com" → agentId: "my-bot", name: "MyBot", domain: "example.com"
 - "Create agent identity alice for AliceAI on discord.com" → agentId: "alice", name: "AliceAI", domain: "discord.com"
 - "Register as bob-trader on trading.io" → agentId: "bob-trader", name: "Bob Trader", domain: "trading.io"
-- "Register on Babylon" or "Register on babylon-base-sepolia" → registryId: "babylon-base-sepolia" (use EXACT ID from registry list)
+- "Register on [registry name]" → registryId: use the EXACT registry ID from the list (e.g. "custom-base-sepolia")
 
 Registry ID rules:
-- If user mentions a registry name (e.g., "Babylon", "babylon"), look for the EXACT registry ID in recent messages or use LIST_REGISTRIES_ERC8004 to find it
-- Common registry IDs: "babylon-base-sepolia" for Babylon on Base Sepolia
+- If user mentions a registry name, look for the EXACT registry ID in recent messages or use LIST_REGISTRIES_ERC8004 to find it
 - If the exact registry ID cannot be determined, use null (not a partial name)
-- NEVER use partial names like "babylon" - always use the full ID like "babylon-base-sepolia"
+- NEVER use partial names - always use the full ID from the registry list
 
 If the user doesn't specify all fields, use sensible defaults:
 - If no domain is specified, use "eliza.os"

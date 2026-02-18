@@ -6,11 +6,11 @@
  * 
  * WHY A SEPARATE ACTION (not modify legacy REGISTER_AGENT):
  * ---------------------------------------------------------
- * 1. DIFFERENT CONTRACTS: Official ERC-8004 uses uint256 agentId (NFT tokenId),
- *    while Babylon uses string agentId. Can't use the same handler.
+ * 1. DIFFERENT CONTRACTS: Official ERC-8004 uses uint256 agentId (NFT tokenId);
+ *    legacy/custom registries use string agentId. Can't use the same handler.
  * 
  * 2. CLEAR INTENT: Users can explicitly choose "register on ERC-8004" vs
- *    "register on Babylon". No ambiguity.
+ *    another network. No ambiguity.
  * 
  * 3. FUTURE-PROOF: As more ERC-8004 implementations appear, this action
  *    handles the official spec. Other plugins handle their variants.
@@ -23,26 +23,22 @@
  *    a. Register with initial URI
  *    b. Update URI with minted agentId
  * 
- * BABYLON REJECTION:
- * ------------------
- * If user says "on babylon" or "on base sepolia", the context resolver throws.
- * This is intentional - better to redirect clearly than fail mysteriously.
+ * OTHER-NETWORK REJECTION:
+ * ------------------------
+ * If the user specifies a network that is served by another plugin, the context
+ * resolver throws. That gives a clear error instead of a failed transaction.
  * 
  * Examples:
  * - "Register me on Ethereum" - registers on ETH Sepolia
  * - "Register on ERC-8004" - registers on ETH Sepolia
  * - "Register spartan with description 'AI trading agent'" - registers with metadata
- * 
- * NOT supported (throws error):
- * - "Register on Babylon" - should use plugin-babylon
- * - "Register on Base Sepolia" - Babylon is on Base Sepolia
  */
 
 import type { Action, ActionExample, ActionResult, HandlerCallback, IAgentRuntime, Memory, State } from '@elizaos/core';
 import { ModelType, logger } from '@elizaos/core';
 import { IdentityService } from '../services/identity-service';
 import { SERVICE_NAMES } from '../types';
-import { resolveContext, mentionsBabylon } from '../utils/context-resolver';
+import { resolveContext, mentionsOtherNetwork } from '../utils/context-resolver';
 
 // Extraction prompt for getting name/description from user message
 const EXTRACT_REGISTRATION_INFO = `
@@ -96,9 +92,9 @@ export const registerAgentERC8004Action: Action = {
         const isRegistrationRequest = registrationKeywords.some(p => p.test(text));
         if (!isRegistrationRequest) return false;
 
-        // Reject Babylon requests explicitly
-        if (mentionsBabylon(text)) {
-            return false; // Let plugin-babylon handle it
+        // Reject requests for networks handled by other plugins
+        if (mentionsOtherNetwork(text)) {
+            return false;
         }
 
         return true;
@@ -118,7 +114,7 @@ export const registerAgentERC8004Action: Action = {
         try {
             context = resolveContext(text, runtime);
         } catch (error) {
-            // Babylon detection throws - return helpful error
+            // Other-network detection throws - return helpful error
             const msg = error instanceof Error ? error.message : String(error);
             if (callback) {
                 await callback({

@@ -2,13 +2,20 @@ import type { IAgentRuntime, Memory, Provider, ProviderResult, State } from '@el
 import { logger } from '@elizaos/core';
 import { ERC8004Service } from '../service';
 import { ERC8004_SERVICE_NAME } from '../constants';
+import { IdentityService } from '../services/identity-service';
+import { ReputationService } from '../services/reputation-service';
+import { SERVICE_NAMES } from '../types';
+import { resolveCurrentAgent } from '../utils/agent-resolver';
+import { formatFeedbackSummary } from '../utils/format-reputation';
 
 /**
  * Registration Status Provider
- * 
- * Provides ERC-8004 registration status information to the agent's context.
- * This helps the LLM understand whether the agent is registered on-chain and
- * what actions are available.
+ *
+ * Provides ERC-8004 registration status. Official path uses Identity + Reputation services;
+ * legacy path uses ERC8004Service and checkAgentAcrossRegistries.
+ *
+ * WHY same resolution pattern as reputationProvider: consistency and one UX; official path does not
+ * require ERC8004Service so deployments with only Identity + Reputation contracts still get status.
  */
 export const registrationStatusProvider: Provider = {
     name: 'ERC8004_REGISTRATION_STATUS',
@@ -20,28 +27,83 @@ export const registrationStatusProvider: Provider = {
         _state: State | undefined
     ): Promise<ProviderResult> => {
         try {
-            const service = runtime.getService<ERC8004Service>(ERC8004_SERVICE_NAME);
-            if (!service) {
+            const resolved = await resolveCurrentAgent(runtime);
+
+            if (resolved === null) {
                 return {
-                    text: 'ERC-8004 service not available. Install @elizaos/plugin-8004 to enable on-chain registration.',
+                    text: 'ERC-8004 not configured. Set ERC8004_AGENT_ID for official (numeric token ID) or add a legacy registry.',
+                    values: { serviceAvailable: false, registered: false },
+                    data: { serviceAvailable: false, registered: false },
+                };
+            }
+
+            if (resolved.mode === 'official') {
+                const identityService = runtime.getService<IdentityService>(SERVICE_NAMES.IDENTITY);
+                const reputationService = runtime.getService<ReputationService>(SERVICE_NAMES.REPUTATION);
+                if (!identityService) {
+                    return {
+                        text: 'ERC-8004 official not available. Set ERC8004_AGENT_ID to your numeric token ID.',
+                        values: { serviceAvailable: false, registered: false, agentId: resolved.agentId.toString() },
+                        data: { serviceAvailable: false, registered: false, agentId: resolved.agentId.toString() },
+                    };
+                }
+                const owner = await identityService.getAgentOwner(resolved.agentId);
+                const uri = await identityService.getAgentURI(resolved.agentId);
+                const owns = await identityService.walletOwnsAgent(resolved.agentId);
+                const walletAddress = identityService.getWalletAddress();
+                const canWrite = identityService.canWrite();
+                let summaryStr = 'No feedback yet.';
+                if (reputationService) {
+                    const summary = await reputationService.getSummary(resolved.agentId);
+                    if (summary) summaryStr = formatFeedbackSummary(summary);
+                }
+                let text = `ERC-8004 Registration Status (official):\n\n`;
+                text += `- Mode: official\n`;
+                text += `- Agent ID: ${resolved.agentId}\n`;
+                text += `- Owner: ${owner ?? 'unknown'}\n`;
+                text += `- URI: ${uri ?? 'none'}\n`;
+                text += `- Wallet owns agent: ${owns}\n`;
+                text += `- Reputation: ${summaryStr}\n`;
+                text += `- Wallet: ${walletAddress ?? 'Not configured'}\n`;
+                text += `- Write Mode: ${canWrite ? 'Enabled' : 'Read-only'}\n`;
+                return {
+                    text,
                     values: {
-                        serviceAvailable: false,
-                        registered: false,
+                        serviceAvailable: true,
+                        registered: true,
+                        agentId: resolved.agentId.toString(),
+                        canWrite,
+                        walletAddress: walletAddress ?? null,
+                        canRegister: canWrite,
                     },
                     data: {
-                        serviceAvailable: false,
-                        registered: false,
+                        serviceAvailable: true,
+                        registered: true,
+                        agentId: resolved.agentId.toString(),
+                        owner: owner ?? null,
+                        uri: uri ?? null,
+                        walletOwnsAgent: owns,
+                        canWrite,
+                        walletAddress: walletAddress ?? null,
+                        canRegister: canWrite,
                     },
                 };
             }
 
-            // Get agent ID using service method (respects ERC8004_AGENT_ID > BABYLON_AGENT_ID > character.name > runtime.agentId)
-            const agentId = service.getAgentId();
+            // Legacy path: unchanged behavior. WHY keep verbatim: same as reputationProvider; avoid breaking legacy/custom registries.
+            const service = runtime.getService<ERC8004Service>(ERC8004_SERVICE_NAME);
+            if (!service) {
+                return {
+                    text: 'ERC-8004 service not available. Install @elizaos/plugin-8004 to enable on-chain registration.',
+                    values: { serviceAvailable: false, registered: false },
+                    data: { serviceAvailable: false, registered: false },
+                };
+            }
+            const agentId = resolved.agentId;
             const walletAddress = service.getWalletAddress();
             const canWrite = service.canWrite();
             const contract = service.getContract();
 
-            // Get all registries and check registration status across them
             const registryManager = service.getRegistryManager();
             const registries = await registryManager.getRegistries();
             const registrationResults = await service.checkAgentAcrossRegistries(agentId);

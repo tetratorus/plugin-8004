@@ -27,7 +27,9 @@ import { ERC8004_ART } from './ascii-art';
 
 /**
  * ERC8004Service - Service for interacting with ERC-8004 on-chain reputation system
- * Provides identity management and reputation tracking for autonomous agents
+ * Provides identity management and reputation tracking for autonomous agents.
+ *
+ * @deprecated For legacy/custom monolithic registries only. For official ERC-8004 use IdentityService (REGISTER_AGENT_ERC8004), ReputationService (GIVE_FEEDBACK), and CHECK_REPUTATION with numeric agent ID.
  */
 export class ERC8004Service extends Service {
     static serviceType: string = ERC8004_SERVICE_NAME;
@@ -889,7 +891,7 @@ export class ERC8004Service extends Service {
 
     /**
      * Check agent registration by wallet address (ERC721 NFT detection)
-     * This is the most reliable method for Babylon-style registries that are ERC721 NFT contracts
+     * This is the most reliable method for custom registries that are ERC721 NFT contracts
      */
     private async checkRegistrationByWallet(walletAddress: string): Promise<{
         registered: boolean;
@@ -1002,7 +1004,7 @@ export class ERC8004Service extends Service {
                 contractAddress: this.contractAddress,
             }, 'ERC-8004: Checking agent registration by wallet NFT...');
 
-            // Method 1: Check by wallet address (ERC721 NFT detection - most reliable for Babylon-style registries)
+            // Method 1: Check by wallet address (ERC721 NFT detection - most reliable for custom NFT registries)
             const walletCheck = await this.checkRegistrationByWallet(walletAddress);
 
             if (walletCheck.registered) {

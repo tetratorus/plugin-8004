@@ -33,7 +33,7 @@ import type { Action, ActionExample, ActionResult, HandlerCallback, IAgentRuntim
 import { ModelType, logger } from '@elizaos/core';
 import { ReputationService } from '../services/reputation-service';
 import { SERVICE_NAMES, type AgentId } from '../types';
-import { resolveContext, mentionsBabylon } from '../utils/context-resolver';
+import { resolveContext, mentionsOtherNetwork } from '../utils/context-resolver';
 
 // Extraction prompt for feedback details
 const EXTRACT_FEEDBACK_INFO = `
@@ -90,8 +90,8 @@ export const giveFeedbackAction: Action = {
         const isFeedbackRequest = feedbackKeywords.some(p => p.test(text));
         if (!isFeedbackRequest) return false;
 
-        // Reject Babylon requests
-        if (mentionsBabylon(text)) {
+        // Reject requests for networks handled by other plugins
+        if (mentionsOtherNetwork(text)) {
             return false;
         }
 

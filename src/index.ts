@@ -24,7 +24,7 @@ export const erc8004Plugin: Plugin = {
     actions: [
         registerAgentERC8004Action,  // Official ERC-8004 registration (takes precedence)
         giveFeedbackAction,          // Official ERC-8004 feedback
-        registerAgentAction,         // Legacy registration (for plugin-babylon routing)
+        registerAgentAction,         // Legacy registration (for custom registry routing)
         checkReputationAction,
         endorseAgentAction,
         penalizeAgentAction,
@@ -38,7 +38,7 @@ export const erc8004Plugin: Plugin = {
     providers: [reputationProvider, registrationStatusProvider],
 
     services: [
-        ERC8004Service,      // Legacy service (for plugin-babylon compatibility)
+        ERC8004Service,      // Legacy service (for custom registry compatibility)
         IdentityService,     // Official ERC-8004 IdentityRegistry
         ReputationService,   // Official ERC-8004 ReputationRegistry
     ],
@@ -63,6 +63,8 @@ export * from './provider';
 export * from './services';
 export * from './utils/context-resolver';
 export * from './utils/agent-uri';
+export * from './utils/agent-resolver';
+export * from './utils/format-reputation';
 
 // Action exports
 export { registerAgentERC8004Action } from './actions/register-agent-erc8004';
@@ -81,7 +83,7 @@ export type { ERC8004ConfigOptions } from './environment';
 
 /**
  * Helper function for plugins to register their ERC-8004 registries
- * This allows other plugins (like Babylon) to register their registries during init
+ * This allows other plugins to register their registries during init
  * 
  * @example
  * ```typescript

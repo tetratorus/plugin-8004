@@ -11,7 +11,7 @@
  *    in TypeScript. This prevents precision loss for large tokenIds.
  * 
  * 2. LEGACY TYPES PRESERVED: The old string-based types are kept for
- *    plugin-babylon compatibility. They're marked @deprecated.
+ *    custom registries that use the legacy interface. They're marked @deprecated.
  * 
  * 3. INTERFACES OVER TYPES: Interfaces are preferred because they're
  *    extensible and give better error messages in TypeScript.
@@ -228,6 +228,20 @@ export interface MetadataEntry {
     /** Metadata value (bytes) */
     metadataValue: Uint8Array;
 }
+
+//
+// AGENT RESOLUTION (official vs legacy)
+//
+
+/**
+ * Result of resolving "current agent" for providers and CHECK_REPUTATION.
+ * WHY a discriminated union: so callers can branch on mode and get the correct agentId type
+ * (bigint for official contract calls, string for legacy) without casting. ERC8004_AGENT_ID
+ * (env is always string): parse as non-negative integer => official (bigint); else => legacy (string).
+ */
+export type ResolvedAgent =
+    | { mode: 'official'; agentId: bigint }
+    | { mode: 'legacy'; agentId: string };
 
 //
 // SERVICE CONFIGURATION

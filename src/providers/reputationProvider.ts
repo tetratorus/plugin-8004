@@ -2,12 +2,22 @@ import type { IAgentRuntime, Memory, Provider, ProviderResult, State } from '@el
 import { logger } from '@elizaos/core';
 import { ERC8004Service } from '../service';
 import { ERC8004_SERVICE_NAME } from '../constants';
+import { IdentityService } from '../services/identity-service';
+import { ReputationService } from '../services/reputation-service';
+import { SERVICE_NAMES } from '../types';
+import { resolveCurrentAgent } from '../utils/agent-resolver';
+import { formatFeedbackSummary } from '../utils/format-reputation';
 
 /**
  * Reputation Provider
- * 
- * Provides ERC-8004 reputation information across all configured registries.
- * Shows reputation scores, active status, and registration details for each registry.
+ *
+ * Provides ERC-8004 reputation information. Official path uses Identity + Reputation services (uint256);
+ * legacy path uses ERC8004Service and checkAgentAcrossRegistries (string agentId).
+ *
+ * WHY branch on resolveCurrentAgent: one provider name for both contract types; we choose backend by
+ * config so the LLM always gets "reputation context" without needing to know if the user is on official
+ * or legacy. WHY we never call getAgentReputation in official branch: ReputationRegistry has no such
+ * method; it has getSummary(agentId, ...). Calling the wrong method would cause runtime/ABI errors.
  */
 export const reputationProvider: Provider = {
     name: 'REPUTATION_PROVIDER',
@@ -19,23 +29,64 @@ export const reputationProvider: Provider = {
         _state: State | undefined
     ): Promise<ProviderResult> => {
         try {
-            const service = runtime.getService<ERC8004Service>(ERC8004_SERVICE_NAME);
-            if (!service) {
+            const resolved = await resolveCurrentAgent(runtime);
+
+            if (resolved === null) {
+                // WHY return a short message instead of throwing: so the LLM still gets context and can inform the user.
                 return {
-                    text: '',
+                    text: 'ERC-8004 not configured. Set ERC8004_AGENT_ID for official (numeric token ID) or add a legacy registry.',
+                    values: { registered: false },
+                    data: { registered: false },
+                };
+            }
+
+            if (resolved.mode === 'official') {
+                const identityService = runtime.getService<IdentityService>(SERVICE_NAMES.IDENTITY);
+                const reputationService = runtime.getService<ReputationService>(SERVICE_NAMES.REPUTATION);
+                if (!identityService || !reputationService) {
+                    return {
+                        text: 'ERC-8004 official not available. Set ERC8004_AGENT_ID to your numeric token ID.',
+                        values: { registered: false, agentId: resolved.agentId.toString() },
+                        data: { registered: false, agentId: resolved.agentId.toString() },
+                    };
+                }
+                const summary = await reputationService.getSummary(resolved.agentId);
+                const owner = await identityService.getAgentOwner(resolved.agentId);
+                const uri = await identityService.getAgentURI(resolved.agentId);
+                const summaryStr = summary ? formatFeedbackSummary(summary) : 'No feedback yet.';
+                let text = `ERC-8004 Reputation (official): Agent ID ${resolved.agentId}\n`;
+                text += `- Owner: ${owner ?? 'unknown'}\n`;
+                text += `- URI: ${uri ?? 'none'}\n`;
+                text += `- Reputation: ${summaryStr}\n`;
+                return {
+                    text,
                     values: {
-                        registered: false,
+                        registered: true,
+                        agentId: resolved.agentId.toString(),
+                        feedbackSummary: summaryStr,
                     },
                     data: {
-                        registered: false,
+                        registered: true,
+                        agentId: resolved.agentId.toString(),
+                        owner: owner ?? null,
+                        uri: uri ?? null,
+                        summary: summary ?? null,
                     },
                 };
             }
 
-            // Get agent ID using service method (respects ERC8004_AGENT_ID > BABYLON_AGENT_ID > character.name > runtime.agentId)
-            const agentId = service.getAgentId();
+            // Legacy path: unchanged behavior. WHY keep block verbatim: custom registries and existing
+            // deployments depend on this; refactoring could break them.
+            const service = runtime.getService<ERC8004Service>(ERC8004_SERVICE_NAME);
+            if (!service) {
+                return {
+                    text: '',
+                    values: { registered: false },
+                    data: { registered: false },
+                };
+            }
+            const agentId = resolved.agentId;
 
-            // Get all registries and check reputation across them
             const registryManager = service.getRegistryManager();
             const registries = await registryManager.getRegistries();
             const registrationResults = await service.checkAgentAcrossRegistries(agentId);

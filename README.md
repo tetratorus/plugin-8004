@@ -23,20 +23,26 @@ ERC-8004 solves this by providing:
 - **Feedback-based reputation** (aggregated scores from actual interactions)
 - **Standardized metadata** (services, capabilities, contact points)
 
-## Why This Plugin vs plugin-babylon?
+## When to use this plugin
 
-| Aspect | plugin-8004 | plugin-babylon |
-|--------|-------------|----------------|
-| **Spec** | Official ERC-8004 | Babylon-specific variant |
-| **Agent ID** | uint256 (NFT tokenId) | string |
-| **Chain** | ETH Sepolia (official) | Base Sepolia |
-| **Use Case** | Universal agent identity | Babylon ecosystem |
+This plugin is for **general-purpose** on-chain identity and reputation (official ERC-8004 or legacy registries). Ecosystem-specific plugins (e.g. for a particular game or network) may provide their own identity and registration flows for that ecosystem; you can use both when your agent needs official ERC-8004 and an ecosystem’s features.
 
-**Rule of Thumb:**
-- Building a general-purpose agent? Use `plugin-8004`
-- Building for Babylon trading? Use `plugin-babylon`
+## Official vs legacy configuration
 
-The plugins are designed to coexist - you can use both if needed.
+The plugin supports two contract models. Set `ERC8004_AGENT_ID` in your environment to choose:
+
+- **Official ERC-8004** (this repo's Identity + Reputation contracts): Set `ERC8004_AGENT_ID` to your **numeric** token ID (e.g. `42`). Use **REGISTER_AGENT_ERC8004**, **GIVE_FEEDBACK**, and **CHECK_REPUTATION** (e.g. "my reputation" or "agent 42"). Reputation uses the feedback-based model (getSummary).
+- **Legacy** (monolithic or custom registry contracts): Set `ERC8004_AGENT_ID` to a **string** (e.g. `my-bot`). Use **REGISTER_AGENT**, **ENDORSE_AGENT**, **PENALIZE_AGENT**, and **CHECK_REPUTATION**. Reputation uses the scalar getAgentReputation model.
+
+The same actions and providers work for both; the backend is chosen automatically from the type of `ERC8004_AGENT_ID` (numeric vs string).
+
+### Why two paths?
+
+Official ERC-8004 uses **split registries** (IdentityRegistry + ReputationRegistry) and **uint256 agent IDs** (NFT token IDs). Legacy registries use a **single contract** (or custom contracts) with **string agent IDs** and methods like `registerAgent(string,string,string)` and `getAgentReputation(string)`. Those selectors do not exist on the official contracts. Rather than maintain two separate plugins or duplicate every action, we use one plugin with **one resolution rule**: if `ERC8004_AGENT_ID` parses as a non-negative integer, we treat the agent as official (bigint); otherwise we use the legacy service and string ID. That way one set of provider and action names works for both contract sets.
+
+### Why agent resolution?
+
+"My agent" must map to either a **uint256** (for official contract calls) or a **string** (for legacy). The resolver reads `ERC8004_AGENT_ID` once; if it's a numeric string we return official + bigint; if it's a non-numeric string or unset we return legacy + string (from the legacy service's getAgentId or a fallback). Providers and CHECK_REPUTATION use this result to decide which service to call—**IdentityService/ReputationService** for official, **ERC8004Service** for legacy—so we never call the wrong ABI.
 
 ## How to Hatch an Agent (0→1 Guide)
 
@@ -342,7 +348,7 @@ Provides registration status information:
 │  Services                                                    │
 │  ├── IdentityService   → IdentityRegistry contract          │
 │  ├── ReputationService → ReputationRegistry contract        │
-│  └── ERC8004Service    → Legacy (for plugin-babylon)        │
+│  └── ERC8004Service    → Legacy (custom registries)         │
 ├─────────────────────────────────────────────────────────────┤
 │  Providers                                                   │
 │  ├── reputationProvider                                     │
@@ -370,27 +376,18 @@ Provides registration status information:
 **Context Resolver**
 - Users say "register on ethereum" not "register with chainId 11155111"
 - Strict "on X" patterns avoid false positives from words like "base"
-- Throws for Babylon to redirect users to the correct plugin
+- Can reject requests for networks that are handled by other plugins, so users get a clear error
 
 **Legacy ERC8004Service**
-- plugin-babylon depends on the old string-based interface
-- Keeping it maintains backward compatibility without code changes in Babylon
+- Some plugins register custom registries that use the legacy (string-based) interface
+- Keeping it allows those registries to work without changing the other plugins
 
-## ERC-8004 vs Babylon
+**Agent resolution and dual-path providers/CHECK_REPUTATION**
+- One resolution rule (ERC8004_AGENT_ID numeric => official, else => legacy) so the same provider and action names work for both contract types
+- Resolver does not call Identity/Reputation so resolution stays fast and free of chain dependencies; it only reads settings and legacy getAgentId()
+- Official path uses getSummary + formatFeedbackSummary because ReputationRegistry has no getAgentReputation(string); legacy path keeps the scalar API
 
-| Feature | plugin-8004 | plugin-babylon |
-|---------|-------------|----------------|
-| **Contract** | Official ERC-8004 | Babylon-specific |
-| **Chain** | ETH Sepolia (+ more) | Base Sepolia |
-| **Agent ID** | uint256 (NFT tokenId) | string |
-| **Feedback** | ReputationRegistry | N/A |
-| **URI** | data:, IPFS, HTTPS | IPFS CID |
-
-**Context Detection:**
-- "Register on Ethereum" → `plugin-8004`
-- "Register on ERC-8004" → `plugin-8004`
-- "Register on Babylon" → `plugin-babylon`
-- "Register on Base Sepolia" → `plugin-babylon`
+**Context detection:** The plugin handles "register on Ethereum" and "register on ERC-8004". For other networks, use the plugin that provides identity for that network.
 
 ## Agent Registration File
 
@@ -441,17 +438,17 @@ This costs 2 transactions instead of 1, but ensures the file contains accurate r
 ### Context Resolver
 
 ```typescript
-import { resolveContext, mentionsBabylon } from '@elizaos/plugin-8004';
+import { resolveContext, mentionsOtherNetwork } from '@elizaos/plugin-8004';
 
 // Resolves "on X" patterns
 const context = resolveContext("Register me on Ethereum", runtime);
 // → { chain: { name: 'Ethereum Sepolia', chainId: 11155111, ... }, chainKey: 'ETH_SEPOLIA' }
 
-// Detects Babylon context (throws)
+// Detects when another plugin should handle the request (throws)
 try {
-  resolveContext("Register on Babylon", runtime);
+  resolveContext("Register on [other network]", runtime);
 } catch (e) {
-  // "Babylon registration is handled by plugin-babylon..."
+  // "Registration for this network is provided by another plugin..."
 }
 ```
 
@@ -499,7 +496,13 @@ bun run format
 
 - [ERC-8004 Standard](https://eips.ethereum.org/EIPS/eip-8004) - Official specification
 - [ERC-8004 Contracts](https://github.com/erc-8004/erc-8004-contracts) - Reference implementation
-- [USAGE.md](./USAGE.md) - Detailed API reference
+- [USAGE.md](./USAGE.md) - Detailed API reference and service usage
+- [CHANGELOG.md](./CHANGELOG.md) - Version history and rationale for changes (including why dual-path and agent resolution exist)
+
+## Related 8004 ElizaOS plugins
+
+- [plugin-babylon](https://github.com/elizaos-plugins/plugin-babylon) - Babylon prediction markets, perpetuals, social, and identity
+- [plugin-agent0](https://github.com/elizaos-plugins/plugin-agent0) - Agent0 SDK: discovery, feedback, and reputation on the Agent0 network
 
 ## License
 
