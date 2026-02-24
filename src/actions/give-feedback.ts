@@ -155,7 +155,9 @@ export const giveFeedbackAction: Action = {
         }
 
         // Validate required fields
-        if (!info.agentId) {
+        if (info.agentId === undefined || info.agentId === null) {
+// Validate required fields
+        if (info.agentId === undefined || info.agentId === null) {
             const msg = 'Could not determine which agent to give feedback to. Please specify the agent ID.';
             if (callback) await callback({ text: `❌ ${msg}`, error: true });
             return { success: false, error: msg };
@@ -194,9 +196,14 @@ export const giveFeedbackAction: Action = {
                 return { success: false, error: result.error };
             }
 
-            const explorerUrl = context.chain.chainId === 11155111 
-                ? `https://sepolia.etherscan.io/tx/${result.txHash}`
-                : `https://etherscan.io/tx/${result.txHash}`;
+            const explorerBaseByChain: Record<number, string | undefined> = {
+                11155111: 'https://sepolia.etherscan.io',
+                1: 'https://etherscan.io',
+                8453: 'https://basescan.org',
+                84532: 'https://sepolia.basescan.org',
+            };
+            const explorerBase = explorerBaseByChain[context.chain.chainId];
+            const explorerUrl = explorerBase ? `${explorerBase}/tx/${result.txHash}` : undefined;
 
             const responseText = `✅ **Feedback Submitted!**
 

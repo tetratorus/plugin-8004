@@ -201,14 +201,14 @@ Additional chains will be added as official contracts are deployed.
 Register your agent on the official ERC-8004 IdentityRegistry.
 
 **Examples:**
-```
+```text
 "Register me on ERC-8004"
 "Register on Ethereum"
 "Create my agent identity on the official spec"
 ```
 
 **Response:**
-```
+```text
 ✅ Agent Registered Successfully!
 
 🆔 Agent ID: 42
@@ -226,14 +226,14 @@ Register your agent on the official ERC-8004 IdentityRegistry.
 Submit feedback for an agent on the ReputationRegistry.
 
 **Examples:**
-```
+```text
 "Give agent 42 a score of 85 for quality"
 "Rate agent 123 as 90 on speed"
 "Leave feedback for agent 1: value 75, tags: response, accuracy"
 ```
 
 **Response:**
-```
+```text
 ✅ Feedback Submitted!
 
 🎯 Agent ID: 42
@@ -337,7 +337,7 @@ Provides registration status information:
 
 ## Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                     @elizaos/plugin-8004                     │
 ├─────────────────────────────────────────────────────────────┤

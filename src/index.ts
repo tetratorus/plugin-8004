@@ -1,7 +1,7 @@
 import type { IAgentRuntime, Plugin } from '@elizaos/core';
 import { logger } from '@elizaos/core';
 import { ERC8004Service } from './service';
-import { ERC8004_SERVICE_NAME, PLUGIN_NAME, PLUGIN_DESCRIPTION } from './constants';
+import { PLUGIN_NAME, PLUGIN_DESCRIPTION } from './constants';
 import { IdentityService } from './services/identity-service';
 import { ReputationService } from './services/reputation-service';
 import { registerAgentAction } from './actions/registerAgent';

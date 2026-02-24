@@ -45,7 +45,14 @@ function roundToDecimals(n: number, decimals: number): number {
 
 function countDecimalPlaces(n: number): number {
   if (!Number.isFinite(n) || Math.floor(n) === n) return 0;
-  const s = String(n);
+  const s = String(n).toLowerCase();
+  if (s.includes('e')) {
+    const [coeff, expRaw] = s.split('e');
+    const exp = Number(expRaw);
+    const decimalsInCoeff = (coeff.split('.')[1] ?? '').replace(/0+$/, '').length;
+    const adjusted = decimalsInCoeff - exp;
+    return Math.min(Math.max(adjusted, 0), MAX_DECIMALS);
+  }
   const i = s.indexOf('.');
   if (i === -1) return 0;
   const after = s.slice(i + 1).replace(/0+$/, '');

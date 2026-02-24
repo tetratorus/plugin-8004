@@ -79,7 +79,7 @@ export class ERC8004Provider {
         // WHY INITIALIZE ALL CHAINS UPFRONT: The CHAINS object is small (2-3 entries).
         // Creating providers for all of them at startup is cheap and means we can
         // switch chains instantly without lazy initialization complexity.
-        for (const [key, config] of Object.entries(CHAINS)) {
+        for (const config of Object.values(CHAINS)) {
             try {
                 const provider = new ethers.JsonRpcProvider(config.rpcUrl);
                 this.providers.set(config.chainId, provider);
@@ -218,11 +218,12 @@ const providerInstances = new WeakMap<IAgentRuntime, ERC8004Provider>();
  * need to do runtime.getService() which might fail if init order is wrong.
  */
 export async function getSharedProvider(runtime: IAgentRuntime): Promise<ERC8004Provider> {
-    let provider = providerInstances.get(runtime);
-    if (!provider) {
-        provider = new ERC8004Provider(runtime);
-        await provider.initialize();
-        providerInstances.set(runtime, provider);
-    }
-    return provider;
+    const existing = providerInstances.get(runtime);
+    if (existing) return existing;
+
+    const initializing = new ERC8004Provider(runtime);
+    // Store immediately so concurrent callers reuse the same instance
+    providerInstances.set(runtime, initializing);
+    await initializing.initialize();
+    return initializing;
 }

@@ -110,8 +110,6 @@ await reputationService.revokeFeedback(BigInt(42), BigInt(1));
 
 ---
 
----
-
 ## ERC-8004 Plugin: 0-1 Quick Start Guide
 
 Get ERC-8004 working in your elizaOS agent in 5 minutes.
@@ -222,7 +220,7 @@ Create a `.env` file in your project root:
 ERC8004_PRIVATE_KEY=0x...  # Your wallet private key (keep secret!)
 
 # Optional - these have sensible defaults
-ERC8004_AGENT_ID=my-agent-name  # Defaults to character.name if not set
+# ERC8004_AGENT_ID=42  # Set to your numeric agent ID after registration
 ERC8004_CHAIN_ID=11155111  # ETH Sepolia (default)
 ERC8004_RPC_URL=https://rpc.sepolia.org  # Auto-detected if not set
 

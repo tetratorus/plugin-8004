@@ -200,7 +200,8 @@ export function formatAgentRegistry(chainId: number, identityAddress: string): s
 export function estimateDataUriSize(file: AgentRegistrationFile): number {
     const json = JSON.stringify(file);
     // Base64 encoding increases size by ~33%
-    const base64Length = Math.ceil(json.length * 4 / 3);
+    const byteLength = Buffer.byteLength(json, 'utf-8');
+    const base64Length = Math.ceil(byteLength * 4 / 3);
     // Add prefix length
     return base64Length + 'data:application/json;base64,'.length;
 }

@@ -143,11 +143,10 @@ export async function validateERC8004Config(
             if (!privateKey && evmPrivateKey) {
                 privateKey = evmPrivateKey;
                 const evmPrivateKeyStr = typeof evmPrivateKey === 'string' ? evmPrivateKey : String(evmPrivateKey);
-                runtime.logger?.debug({
-                    keyLength: evmPrivateKeyStr?.length,
-                    keyPrefix: evmPrivateKeyStr?.substring(0, 4),
-                    has0x: evmPrivateKeyStr?.startsWith('0x'),
-                }, 'ERC-8004: Using EVM_PRIVATE_KEY as fallback for private key');
+                runtime.logger?.debug(
+                    { hasPrivateKey: !!evmPrivateKeyStr, source: 'EVM_PRIVATE_KEY' },
+                    'ERC-8004: Using fallback private key'
+                );
             }
 
             // Log when using plugin-evm fallback
@@ -189,20 +188,18 @@ export async function validateERC8004Config(
 
         // Debug log before validation
         const privateKeyStr = typeof privateKey === 'string' ? privateKey : privateKey ? String(privateKey) : undefined;
-        runtime.logger?.debug({
-            hasPrivateKey: !!privateKey,
-            privateKeyLength: privateKeyStr?.length,
-            privateKeyPrefix: privateKeyStr?.substring(0, 4),
-        }, 'ERC-8004: Settings before Zod validation');
+        runtime.logger?.debug(
+            { hasPrivateKey: !!privateKeyStr },
+            'ERC-8004: Settings before Zod validation'
+        );
 
         const validatedConfig = await ERC8004SettingsSchema.parseAsync(settings);
 
         // Debug log after validation
-        runtime.logger?.debug({
-            hasPrivateKey: !!validatedConfig.ERC8004_PRIVATE_KEY,
-            privateKeyLength: validatedConfig.ERC8004_PRIVATE_KEY?.length,
-            privateKeyPrefix: validatedConfig.ERC8004_PRIVATE_KEY?.substring(0, 4),
-        }, 'ERC-8004: Settings after Zod validation');
+        runtime.logger?.debug(
+            { hasPrivateKey: !!validatedConfig.ERC8004_PRIVATE_KEY },
+            'ERC-8004: Settings after Zod validation'
+        );
 
         return validatedConfig;
     } catch (error) {

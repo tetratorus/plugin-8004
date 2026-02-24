@@ -37,6 +37,7 @@ import type { IAgentRuntime } from '@elizaos/core';
 import { CHAINS, DEFAULT_CHAIN_KEY, type ChainConfig } from '../chain-registry';
 
 const CONTEXT_CACHE_KEY = 'erc8004:context:chain-key';
+let lastChainKeySync: string | null = null;
 
 /**
  * Chain detection patterns - STRICT matching only.
@@ -137,6 +138,7 @@ export function getDefaultContext(): ResolvedContext {
  */
 export async function setLastChainKey(runtime: IAgentRuntime, chainKey: string): Promise<void> {
     try {
+        lastChainKeySync = chainKey;
         await runtime.setCache(CONTEXT_CACHE_KEY, chainKey);
     } catch {
         // Cache write failure is non-fatal
@@ -149,7 +151,9 @@ export async function setLastChainKey(runtime: IAgentRuntime, chainKey: string):
 export async function getLastChainKey(runtime: IAgentRuntime): Promise<string> {
     try {
         const cached = await runtime.getCache<string>(CONTEXT_CACHE_KEY);
-        return cached || DEFAULT_CHAIN_KEY;
+        const value = cached || DEFAULT_CHAIN_KEY;
+        lastChainKeySync = value;
+        return value;
     } catch {
         return DEFAULT_CHAIN_KEY;
     }
@@ -167,7 +171,7 @@ export async function getLastChainKey(runtime: IAgentRuntime): Promise<string> {
  * within a single conversation turn, the default is fine.
  */
 function getLastChainKeySync(): string {
-    return DEFAULT_CHAIN_KEY;
+    return lastChainKeySync || DEFAULT_CHAIN_KEY;
 }
 
 /**

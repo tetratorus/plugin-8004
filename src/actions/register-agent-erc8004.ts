@@ -67,6 +67,7 @@ interface RegistrationInfo {
 }
 
 export const registerAgentERC8004Action: Action = {
+    // Distinct name from legacy REGISTER_AGENT to avoid routing conflicts
     name: 'REGISTER_AGENT_ERC8004',
     similes: [
         'REGISTER_ON_ERC8004',

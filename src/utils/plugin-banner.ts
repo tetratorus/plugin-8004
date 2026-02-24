@@ -66,7 +66,7 @@ function stripAnsi(str: string): string {
  */
 function countWideChars(str: string): number {
     // Common status emojis that render as 2 chars wide
-    const wideEmojis = /[\u{2705}\u{26A0}\u{274C}\u{2714}\u{2718}\u{1F534}\u{1F535}\u{1F7E2}\u{1F7E1}]/gu;
+    const wideEmojis = /[\u{2705}\u{26A0}\u{FE0F}?\u{274C}\u{2714}\u{2718}\u{1F534}\u{1F535}\u{1F7E2}\u{1F7E1}]/gu;
     const matches = str.match(wideEmojis);
     return matches ? matches.length : 0;
 }
@@ -112,7 +112,7 @@ function truncate(str: string, maxLen: number): string {
  * Mask sensitive value
  */
 function maskValue(value: string): string {
-    if (!value || value.length < 4) return '***';
+    if (!value || value.length <= 4) return '***';
     return value.substring(0, 4) + '*'.repeat(Math.min(value.length - 4, 8));
 }
 
@@ -151,7 +151,9 @@ function centerText(text: string): string {
 function processAsciiArt(lines: string[]): string[] {
     return lines.map((line) => {
         const visible = visibleLength(line);
-        if (visible >= WIDTH) return line;
+        if (visible >= WIDTH) {
+            return truncate(line, WIDTH);
+        }
 
         const needed = WIDTH - visible;
         const left = Math.floor(needed / 2);
@@ -199,9 +201,9 @@ function generateSettingsTable(runtime: IAgentRuntime, settings: SettingConfig[]
     // Table rows
     for (const setting of settings) {
         const rawValue = runtime.getSetting(setting.key);
-        const rawValueStr = rawValue ? String(rawValue) : undefined;
-        const isUserSet = !!rawValue;
-        const displayValue = rawValueStr || setting.defaultValue || '(not set)';
+        const rawValueStr = rawValue !== undefined && rawValue !== null ? String(rawValue) : undefined;
+        const isUserSet = rawValue !== undefined && rawValue !== null;
+        const displayValue = rawValueStr ?? setting.defaultValue ?? '(not set)';
         const maskedValue = setting.isSecret && rawValueStr ? maskValue(rawValueStr) : displayValue;
 
         // Setting name
