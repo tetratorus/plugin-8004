@@ -18,3 +18,5 @@ __tests__/src/
 coverage/
 *.tsbuildinfo
 
+# prr state file (auto-generated)
+.pr-resolver-state.json

@@ -70,7 +70,7 @@ export class ReputationService extends Service {
         this.provider = await getSharedProvider(this.runtime);
 
         // Create contract instances for each chain with ReputationRegistry
-        for (const [key, config] of Object.entries(CHAINS)) {
+        for (const config of Object.values(CHAINS)) {
             if (!config.reputationRegistry) continue;
 
             try {
@@ -132,8 +132,15 @@ export class ReputationService extends Service {
             const tag2 = params.tag2 || '';
             const endpoint = params.endpoint || '';
             const feedbackURI = params.feedbackURI || '';
-            const feedbackHash = params.feedbackHash 
-                ? ethers.hexlify(ethers.toUtf8Bytes(params.feedbackHash).slice(0, 32))
+            const feedbackHash = params.feedbackHash
+                ? (() => {
+                    if (ethers.isHexString(params.feedbackHash, 32)) {
+                        return params.feedbackHash;
+                    }
+                    const bytes = ethers.toUtf8Bytes(params.feedbackHash);
+                    const bytes32 = bytes.length >= 32 ? bytes.slice(0, 32) : ethers.zeroPadBytes(bytes, 32);
+                    return ethers.hexlify(bytes32);
+                })()
                 : ethers.ZeroHash;
 
             this.runtime.logger.info(`Giving feedback to agent ${params.agentId}: value=${value}, tags=[${tag1}, ${tag2}]`);
@@ -173,9 +180,10 @@ export class ReputationService extends Service {
 
             this.runtime.logger.info(`Feedback given! TX: ${receipt.hash}, Index: ${feedbackIndex}`);
 
-            // Invalidate cache
-            const cacheKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${chainId}:${params.agentId}`;
-            await this.runtime.setCache(cacheKey, null as any);
+            // Invalidate cached feedback summaries for this agent
+            const cacheBaseKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${chainId || 'default'}:${params.agentId}`;
+            await this.runtime.setCache(`${cacheBaseKey}:${tag1}:${tag2}`, null as any);
+            await this.runtime.setCache(`${cacheBaseKey}::`, null as any);
 
             return {
                 success: true,
@@ -237,11 +245,15 @@ export class ReputationService extends Service {
         tag2 = '',
         chainId?: number
     ): Promise<FeedbackSummary | null> {
-        const contract = this.contracts.get(chainId || this.provider.getDefaultChainId());
+        const cid = chainId ?? this.provider.getDefaultChainId();
+        const contract = this.contracts.get(cid);
         if (!contract) return null;
 
         // Check cache
-        const cacheKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${chainId || 'default'}:${agentId}:${tag1}:${tag2}`;
+        const clientKey = clientAddresses.length
+            ? clientAddresses.map(a => a.toLowerCase()).sort().join(',')
+            : 'all';
+        const cacheKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${cid}:${agentId}:${tag1}:${tag2}:${clientKey}`;
         const cached = await this.runtime.getCache<FeedbackSummary>(cacheKey);
         if (cached) return cached;
 
