@@ -188,6 +188,14 @@ export const registerAgentERC8004Action: Action = {
                 ? `https://sepolia.etherscan.io/tx/${result.txHash}`
                 : `https://etherscan.io/tx/${result.txHash}`;
 
+            let paymentLine = '';
+            if (result.setAgentWalletTxHash) {
+                const walletTxUrl = context.chain.chainId === 11155111
+                    ? `https://sepolia.etherscan.io/tx/${result.setAgentWalletTxHash}`
+                    : `https://etherscan.io/tx/${result.setAgentWalletTxHash}`;
+                paymentLine = `• Payment wallet (agentWallet): Set in [second tx](${walletTxUrl})\n`;
+            }
+
             const responseText = `✅ **Agent Registered Successfully!**
 
 🆔 **Agent ID:** \`${result.agentId}\`
@@ -197,8 +205,8 @@ export const registerAgentERC8004Action: Action = {
 🔗 **On-Chain Details:**
 • Chain: ${context.chain.name}
 • Registry: \`${context.chain.identityRegistry}\`
-• Transaction: [View on Explorer](${explorerUrl})
-
+• Registration: [View on Explorer](${explorerUrl})
+${paymentLine}
 Your agent is now registered on the official ERC-8004 IdentityRegistry!`;
 
             if (callback) await callback({ text: responseText });
@@ -208,6 +216,7 @@ Your agent is now registered on the official ERC-8004 IdentityRegistry!`;
                 data: {
                     agentId: result.agentId.toString(),
                     txHash: result.txHash,
+                    setAgentWalletTxHash: result.setAgentWalletTxHash,
                     chainId: result.chainId,
                     agentRegistry: result.agentRegistry,
                 },

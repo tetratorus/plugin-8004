@@ -59,6 +59,8 @@ export interface RegistrationResult {
     chainId: number;
     /** Agent registry identifier (eip155:{chainId}:{address}) */
     agentRegistry: string;
+    /** If set, payment-receiving wallet was set in a second tx (agentWallet) */
+    setAgentWalletTxHash?: string;
 }
 
 //
@@ -137,10 +139,12 @@ export interface Feedback {
     clientAddress: string;
     /** Index of this feedback (1-indexed per client) */
     feedbackIndex: bigint;
-    /** Feedback value (signed, can be negative) */
+    /** Feedback value (signed, can be negative) - raw contract fixed-point */
     value: bigint;
     /** Decimal places for value (0-18) */
     valueDecimals: number;
+    /** Human-readable score: value / (10 ** valueDecimals). Set when reading from contract. */
+    valueFloat?: number;
     /** Primary category tag */
     tag1: string;
     /** Secondary category tag */
@@ -167,10 +171,8 @@ export interface FeedbackSummary {
 export interface GiveFeedbackParams {
     /** Agent to give feedback to */
     agentId: AgentId;
-    /** Feedback value (e.g., 85 for 85/100) */
+    /** Feedback score as a number (e.g. 85, 4.5, -2.25). Converted to contract (value, valueDecimals) internally. */
     value: number;
-    /** Decimal places (default 0) */
-    valueDecimals?: number;
     /** Primary tag (e.g., "quality", "speed") */
     tag1?: string;
     /** Secondary tag */

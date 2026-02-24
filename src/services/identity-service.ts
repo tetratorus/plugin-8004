@@ -220,6 +220,25 @@ export class IdentityService extends Service {
             }
         }
 
+        // Step 5: Set agentWallet to the registering wallet (payment-receiving address)
+        const walletAddress = this.provider.getWalletAddress();
+        if (walletAddress) {
+            try {
+                this.runtime.logger.info('Setting agentWallet for payment receiving...');
+                const walletResult = await this.setAgentWallet(agentId, walletAddress, chainId);
+                if (walletResult.success && walletResult.transactionHash) {
+                    result.setAgentWalletTxHash = walletResult.transactionHash;
+                    this.runtime.logger.info(`agentWallet set to ${walletAddress}, TX: ${walletResult.transactionHash}`);
+                } else {
+                    this.runtime.logger.warn(`agentWallet not set: ${walletResult.error}`);
+                }
+            } catch (error) {
+                this.runtime.logger.warn(`Failed to set agentWallet (non-fatal): ${error}`);
+            }
+        } else {
+            this.runtime.logger.debug('No wallet address available to set agentWallet');
+        }
+
         return result;
     }
 
@@ -384,6 +403,66 @@ export class IdentityService extends Service {
             return wallet === ethers.ZeroAddress ? null : wallet;
         } catch {
             return null;
+        }
+    }
+
+    /**
+     * Set agent's payment-receiving wallet (EIP-712 signed).
+     * The signer must be the agent owner or an approved operator.
+     * Used as second step after registration so agents that accept payments have a known address on-chain.
+     *
+     * EIP-712 domain/type must match the IdentityRegistry contract. If the call reverts,
+     * the deployed contract may use a different domain name/version or type name.
+     */
+    async setAgentWallet(
+        agentId: AgentId,
+        newWallet: string,
+        chainId?: number
+    ): Promise<TransactionResult> {
+        const cid = chainId || this.provider.getDefaultChainId();
+        const contract = this.contracts.get(cid);
+        const chainConfig = this.provider.getChainConfig(cid);
+
+        if (!contract || !chainConfig) {
+            return { success: false, error: `No IdentityRegistry for chain ${cid}` };
+        }
+
+        const wallet = this.provider.getWallet(cid);
+        if (!wallet) {
+            return { success: false, error: 'No wallet configured - set ERC8004_PRIVATE_KEY or EVM_PRIVATE_KEY' };
+        }
+
+        const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600); // 1 hour
+        const verifyingContract = ethers.getAddress(chainConfig.identityRegistry);
+
+        const domain = {
+            name: 'ERC8004IdentityRegistry',
+            version: '1',
+            chainId: cid,
+            verifyingContract,
+        };
+        const types = {
+            SetAgentWallet: [
+                { name: 'agentId', type: 'uint256' },
+                { name: 'newWallet', type: 'address' },
+                { name: 'deadline', type: 'uint256' },
+            ],
+        };
+        const value = {
+            agentId,
+            newWallet: ethers.getAddress(newWallet),
+            deadline,
+        };
+
+        try {
+            const signature = await wallet.signTypedData(domain, types, value);
+            const tx = await contract.setAgentWallet(agentId, value.newWallet, deadline, signature);
+            const receipt = await tx.wait();
+            return { success: true, transactionHash: receipt?.hash };
+        } catch (error) {
+            const msg = error instanceof Error ? error.message : String(error);
+            this.runtime.logger.error(`setAgentWallet failed: ${msg}`);
+            return { success: false, error: msg };
         }
     }
 

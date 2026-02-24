@@ -34,22 +34,26 @@ import { ModelType, logger } from '@elizaos/core';
 import { ReputationService } from '../services/reputation-service';
 import { SERVICE_NAMES, type AgentId } from '../types';
 import { resolveContext, mentionsOtherNetwork } from '../utils/context-resolver';
+import { normalizeTag1, normalizeTag2, CANONICAL_TAG1 } from '../utils/feedback-tags';
 
-// Extraction prompt for feedback details
+// Extraction prompt for feedback details. tag1 is normalized to canonical values (see feedback-tags.ts).
 const EXTRACT_FEEDBACK_INFO = `
 You are extracting feedback information from a user message about rating an agent.
 Extract the following fields:
 
 - agentId: The numeric ID of the agent being rated (required)
-- value: The feedback score/value as a number (can be positive or negative)
-- tag1: Primary category for the feedback (e.g., "quality", "speed", "accuracy")
-- tag2: Secondary category (optional)
+- value: The feedback score as a number (integer or decimal, e.g. 85 or 4.5; can be negative)
+- tag1: Primary category. Prefer one of these (ERC-8004): ${CANONICAL_TAG1.join(', ')}. Or use a short lowercase phrase (e.g. "quality", "speed", "accuracy") and it will be normalized.
+- tag2: Secondary category (optional). For yield feedback use: day, week, month, or year.
 
 Respond with valid JSON only. If a field is not mentioned, omit it.
 
 Example:
 User: "Give agent 42 a score of 85 for quality"
 Response: {"agentId": 42, "value": 85, "tag1": "quality"}
+
+User: "Rate agent 123 as 4.5 for quality"
+Response: {"agentId": 123, "value": 4.5, "tag1": "quality"}
 
 User: "Rate agent 123 as -10 for slow response, accuracy was poor"
 Response: {"agentId": 123, "value": -10, "tag1": "response", "tag2": "accuracy"}
@@ -165,20 +169,23 @@ export const giveFeedbackAction: Action = {
 
         const agentId = BigInt(info.agentId) as AgentId;
 
+        const tag1 = normalizeTag1(info.tag1);
+        const tag2 = normalizeTag2(info.tag2, tag1 || undefined);
+
         // Send progress message
         if (callback) {
             await callback({
-                text: `🔄 Submitting feedback for agent ${info.agentId}...\n\nValue: ${info.value}\nTags: ${[info.tag1, info.tag2].filter(Boolean).join(', ') || 'none'}`,
+                text: `🔄 Submitting feedback for agent ${info.agentId}...\n\nValue: ${info.value}\nTags: ${[tag1, tag2].filter(Boolean).join(', ') || 'none'}`,
             });
         }
 
-        // Submit feedback
+        // Submit feedback (tags normalized for consistent on-chain filtering)
         try {
             const result = await service.giveFeedback({
                 agentId,
                 value: info.value,
-                tag1: info.tag1,
-                tag2: info.tag2,
+                tag1: tag1 || undefined,
+                tag2: tag2 || undefined,
                 chainId: context.chain.chainId,
             });
 
@@ -195,7 +202,7 @@ export const giveFeedbackAction: Action = {
 
 🎯 **Agent ID:** \`${info.agentId}\`
 📊 **Score:** ${info.value}
-🏷️ **Tags:** ${[info.tag1, info.tag2].filter(Boolean).join(', ') || 'none'}
+🏷️ **Tags:** ${[tag1, tag2].filter(Boolean).join(', ') || 'none'}
 📝 **Feedback Index:** \`${result.feedbackIndex}\`
 
 🔗 **Transaction:** [View on Explorer](${explorerUrl})

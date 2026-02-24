@@ -40,6 +40,7 @@ import { REPUTATION_REGISTRY_ABI } from '../abis';
 import { CHAINS, type ChainConfig } from '../chain-registry';
 import { CACHE_KEYS } from '../constants';
 import { SERVICE_NAMES } from '../types';
+import { floatToFixedPoint, fixedPointToFloat } from '../utils/feedback-value';
 import type { 
     AgentId, 
     Feedback, 
@@ -100,8 +101,7 @@ export class ReputationService extends Service {
      * Give feedback to an agent.
      * 
      * @param params.agentId - The agent to give feedback to
-     * @param params.value - Feedback value (can be positive or negative)
-     * @param params.valueDecimals - Decimal places for value (0-18, default 0)
+     * @param params.value - Feedback score as a float (e.g. 4.5, 85, -2.25). Converted to contract (value, valueDecimals) internally.
      * @param params.tag1 - Primary category tag (e.g., "quality", "speed")
      * @param params.tag2 - Secondary tag
      * @param params.endpoint - Optional endpoint being reviewed
@@ -127,9 +127,7 @@ export class ReputationService extends Service {
         }
 
         try {
-            // Convert value to int128 (signed)
-            const value = BigInt(params.value);
-            const valueDecimals = params.valueDecimals ?? 0;
+            const { value, valueDecimals } = floatToFixedPoint(params.value);
             const tag1 = params.tag1 || '';
             const tag2 = params.tag2 || '';
             const endpoint = params.endpoint || '';
@@ -288,12 +286,16 @@ export class ReputationService extends Service {
                 feedbackIndex
             );
 
+            const valueBigInt = BigInt(value);
+            const valueDecimalsNum = Number(valueDecimals);
+
             return {
                 agentId,
                 clientAddress,
                 feedbackIndex,
-                value: BigInt(value),
-                valueDecimals: Number(valueDecimals),
+                value: valueBigInt,
+                valueDecimals: valueDecimalsNum,
+                valueFloat: fixedPointToFloat(valueBigInt, valueDecimalsNum),
                 tag1,
                 tag2,
                 isRevoked,
