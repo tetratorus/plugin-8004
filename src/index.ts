@@ -17,6 +17,12 @@ import { reputationProvider } from './providers/reputationProvider';
 import { registrationStatusProvider } from './providers/registrationStatusProvider';
 import type { ERC8004ConfigOptions } from './environment';
 
+const registerAgentLegacyAction = {
+    ...registerAgentAction,
+    name: 'REGISTER_AGENT_LEGACY',
+    similes: ['CREATE_AGENT_LEGACY_IDENTITY'],
+};
+
 export const erc8004Plugin: Plugin = {
     name: PLUGIN_NAME,
     description: PLUGIN_DESCRIPTION,
@@ -24,7 +30,7 @@ export const erc8004Plugin: Plugin = {
     actions: [
         registerAgentERC8004Action,  // Official ERC-8004 registration (takes precedence)
         giveFeedbackAction,          // Official ERC-8004 feedback
-        registerAgentAction,         // Legacy registration (for custom registry routing)
+        registerAgentLegacyAction,   // Legacy registration (for custom registry routing)
         checkReputationAction,
         endorseAgentAction,
         penalizeAgentAction,

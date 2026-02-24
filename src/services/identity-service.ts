@@ -171,7 +171,7 @@ export class IdentityService extends Service {
         }
 
         // Step 3: Parse agentId from Registered event
-        let agentId: AgentId = BigInt(0);
+        let agentId: AgentId | undefined;
         for (const log of receipt.logs) {
             try {
                 const parsed = contract.interface.parseLog({
@@ -187,14 +187,18 @@ export class IdentityService extends Service {
             }
         }
 
+        if (agentId === undefined) {
+            throw new Error('Registration transaction did not emit Registered event');
+        }
+
         const agentRegistry = buildAgentRegistry(chainId, chainConfig.identityRegistry);
 
         const result: RegistrationResult = {
-            agentId,
-            txHash: receipt.hash,
-            chainId,
-            agentRegistry,
-        };
+                agentId,
+                txHash: receipt.hash,
+                chainId,
+                agentRegistry,
+            };
 
         this.runtime.logger.info(`Agent registered! ID: ${agentId}, TX: ${receipt.hash}`);
 

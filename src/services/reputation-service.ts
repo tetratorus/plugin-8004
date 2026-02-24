@@ -132,16 +132,13 @@ export class ReputationService extends Service {
             const tag2 = params.tag2 || '';
             const endpoint = params.endpoint || '';
             const feedbackURI = params.feedbackURI || '';
-            const feedbackHash = params.feedbackHash
-                ? (() => {
-                    if (ethers.isHexString(params.feedbackHash, 32)) {
-                        return params.feedbackHash;
-                    }
-                    const bytes = ethers.toUtf8Bytes(params.feedbackHash);
-                    const bytes32 = bytes.length >= 32 ? bytes.slice(0, 32) : ethers.zeroPadBytes(bytes, 32);
-                    return ethers.hexlify(bytes32);
-                })()
-                : ethers.ZeroHash;
+            let feedbackHash = ethers.ZeroHash;
+            if (params.feedbackHash) {
+                if (!ethers.isHexString(params.feedbackHash, 32)) {
+                    return { success: false, error: 'feedbackHash must be a 32-byte hex string' };
+                }
+                feedbackHash = params.feedbackHash;
+            }
 
             this.runtime.logger.info(`Giving feedback to agent ${params.agentId}: value=${value}, tags=[${tag1}, ${tag2}]`);
 

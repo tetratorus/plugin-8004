@@ -38,9 +38,8 @@ export async function resolveCurrentAgent(runtime: IAgentRuntime): Promise<Resol
         return null;
     }
 
-    const n = parseInt(trimmed, 10);
-    if (Number.isInteger(n) && n >= 0) {
-        return { mode: 'official', agentId: BigInt(n) };
+    if (/^\d+$/.test(trimmed)) {
+        return { mode: 'official', agentId: BigInt(trimmed) };
     }
 
     const legacyService = runtime.getService<ERC8004Service>(ERC8004_SERVICE_NAME);
