@@ -52,6 +52,7 @@ export class ERC8004Provider {
     private wallet: ethers.Wallet | null = null;
     private defaultChainId: number;
     private initialized = false;
+    private initPromise: Promise<void> | null = null;
 
     constructor(private runtime: IAgentRuntime) {
         const defaultChain = getChain(DEFAULT_CHAIN_KEY);
@@ -66,57 +67,66 @@ export class ERC8004Provider {
      * 
      * WHY IDEMPOTENT: Services may call getSharedProvider() multiple times.
      * The initialized flag ensures we only do setup once.
+     * 
+     * WHY PROMISE GATE: Concurrent calls to initialize() share the same promise
+     * to prevent duplicate initialization work.
      */
     async initialize(): Promise<void> {
-        if (this.initialized) return;
+        if (this.initPromise) return this.initPromise;
+        
+        this.initPromise = (async () => {
+            if (this.initialized) return;
 
-        // WHY FALLBACK TO EVM_PRIVATE_KEY: Many users already have EVM_PRIVATE_KEY
-        // configured for plugin-evm. Using it as fallback means they don't need
-        // to configure yet another key for ERC-8004 operations.
-        const privateKey = this.runtime.getSetting('ERC8004_PRIVATE_KEY')
-            || this.runtime.getSetting('EVM_PRIVATE_KEY');
+            // WHY FALLBACK TO EVM_PRIVATE_KEY: Many users already have EVM_PRIVATE_KEY
+            // configured for plugin-evm. Using it as fallback means they don't need
+            // to configure yet another key for ERC-8004 operations.
+            const privateKey = this.runtime.getSetting('ERC8004_PRIVATE_KEY')
+                || this.runtime.getSetting('EVM_PRIVATE_KEY');
 
-        // WHY INITIALIZE ALL CHAINS UPFRONT: The CHAINS object is small (2-3 entries).
-        // Creating providers for all of them at startup is cheap and means we can
-        // switch chains instantly without lazy initialization complexity.
-        for (const config of Object.values(CHAINS)) {
-            try {
-                const provider = new ethers.JsonRpcProvider(config.rpcUrl);
-                this.providers.set(config.chainId, provider);
-                this.runtime.logger.debug(`ERC8004Provider: Initialized provider for ${config.name} (${config.chainId})`);
-            } catch (error) {
-                // WHY WARN NOT ERROR: A failed provider for one chain shouldn't block
-                // the entire plugin. The user might only care about ETH Sepolia.
-                this.runtime.logger.warn(`ERC8004Provider: Failed to initialize provider for ${config.name}: ${error}`);
-            }
-        }
-
-        // WHY CONTINUE WITHOUT WALLET: Read-only mode is valid and useful.
-        // Many users want to query agent info or reputation without ever writing.
-        // We only need a wallet for register/feedback operations.
-        const privateKeyStr = privateKey && typeof privateKey === 'string' ? privateKey : undefined;
-        if (privateKeyStr) {
-            try {
-                const defaultProvider = this.providers.get(this.defaultChainId);
-                if (!defaultProvider) {
-                    throw new Error(`No provider for default chain ${this.defaultChainId}`);
+            // WHY INITIALIZE ALL CHAINS UPFRONT: The CHAINS object is small (2-3 entries).
+            // Creating providers for all of them at startup is cheap and means we can
+            // switch chains instantly without lazy initialization complexity.
+            for (const config of Object.values(CHAINS)) {
+                try {
+                    const provider = new ethers.JsonRpcProvider(config.rpcUrl);
+                    this.providers.set(config.chainId, provider);
+                    this.runtime.logger.debug(`ERC8004Provider: Initialized provider for ${config.name} (${config.chainId})`);
+                } catch (error) {
+                    // WHY WARN NOT ERROR: A failed provider for one chain shouldn't block
+                    // the entire plugin. The user might only care about ETH Sepolia.
+                    this.runtime.logger.warn(`ERC8004Provider: Failed to initialize provider for ${config.name}: ${error}`);
                 }
-                // WHY CONNECT TO DEFAULT PROVIDER: Wallet needs a provider to estimate
-                // gas and get nonces. We connect to default; getWallet(chainId) reconnects
-                // to the appropriate chain when called.
-                this.wallet = new ethers.Wallet(privateKeyStr, defaultProvider);
-                this.runtime.logger.info(`ERC8004Provider: Wallet initialized - ${this.wallet.address}`);
-            } catch (error) {
-                this.runtime.logger.error(`ERC8004Provider: Failed to create wallet: ${error}`);
             }
-        } else {
-            this.runtime.logger.warn(
-                'ERC8004Provider: No private key configured - read-only mode. ' +
-                'Set ERC8004_PRIVATE_KEY or EVM_PRIVATE_KEY to enable write operations.'
-            );
-        }
 
-        this.initialized = true;
+            // WHY CONTINUE WITHOUT WALLET: Read-only mode is valid and useful.
+            // Many users want to query agent info or reputation without ever writing.
+            // We only need a wallet for register/feedback operations.
+            const privateKeyStr = privateKey && typeof privateKey === 'string' ? privateKey : undefined;
+            if (privateKeyStr) {
+                try {
+                    const defaultProvider = this.providers.get(this.defaultChainId);
+                    if (!defaultProvider) {
+                        throw new Error(`No provider for default chain ${this.defaultChainId}`);
+                    }
+                    // WHY CONNECT TO DEFAULT PROVIDER: Wallet needs a provider to estimate
+                    // gas and get nonces. We connect to default; getWallet(chainId) reconnects
+                    // to the appropriate chain when called.
+                    this.wallet = new ethers.Wallet(privateKeyStr, defaultProvider);
+                    this.runtime.logger.info(`ERC8004Provider: Wallet initialized - ${this.wallet.address}`);
+                } catch (error) {
+                    this.runtime.logger.error(`ERC8004Provider: Failed to create wallet: ${error}`);
+                }
+            } else {
+                this.runtime.logger.warn(
+                    'ERC8004Provider: No private key configured - read-only mode. ' +
+                    'Set ERC8004_PRIVATE_KEY or EVM_PRIVATE_KEY to enable write operations.'
+                );
+            }
+
+            this.initialized = true;
+        })();
+        
+        return this.initPromise;
     }
 
     /**
@@ -213,17 +223,22 @@ const providerInstances = new WeakMap<IAgentRuntime, ERC8004Provider>();
  * 2. HANDLES INITIALIZATION: Async init is done once and awaited.
  * 3. SIMPLE API: Services just call `await getSharedProvider(runtime)`.
  * 
+ * WHY STORE BEFORE AWAIT: Prevents race condition where concurrent callers
+ * both create new instances. The first caller stores the instance immediately,
+ * and subsequent callers reuse it.
+ * 
  * Alternative considered: Making ERC8004Provider a Service. Rejected because
  * Services have lifecycle overhead we don't need, and other services would
  * need to do runtime.getService() which might fail if init order is wrong.
  */
 export async function getSharedProvider(runtime: IAgentRuntime): Promise<ERC8004Provider> {
-    const existing = providerInstances.get(runtime);
-    if (existing) return existing;
-
-    const initializing = new ERC8004Provider(runtime);
-    // Store immediately so concurrent callers reuse the same instance
-    providerInstances.set(runtime, initializing);
-    await initializing.initialize();
-    return initializing;
+    let provider = providerInstances.get(runtime);
+    if (!provider) {
+        provider = new ERC8004Provider(runtime);
+        providerInstances.set(runtime, provider);
+        await provider.initialize();
+    } else {
+        await provider.initialize();
+    }
+    return provider;
 }

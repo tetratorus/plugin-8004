@@ -68,7 +68,7 @@ interface RegistrationInfo {
 
 export const registerAgentERC8004Action: Action = {
     // Distinct name from legacy REGISTER_AGENT to avoid routing conflicts
-    name: 'REGISTER_AGENT_ERC8004',
+    name: 'REGISTER_AGENT_OFFICIAL',
     similes: [
         'REGISTER_ON_ERC8004',
         'REGISTER_OFFICIAL',
@@ -245,7 +245,7 @@ Your agent is now registered on the official ERC-8004 IdentityRegistry!`;
                 name: '{{agent}}',
                 content: {
                     text: '✅ **Agent Registered Successfully!**\n\n🆔 **Agent ID:** `42`\n📛 **Name:** Spartan\n\nYour agent is now registered on the official ERC-8004 IdentityRegistry!',
-                    action: 'REGISTER_AGENT_ERC8004',
+                    action: 'REGISTER_AGENT_OFFICIAL',
                 },
             },
         ],
@@ -258,7 +258,7 @@ Your agent is now registered on the official ERC-8004 IdentityRegistry!`;
                 name: '{{agent}}',
                 content: {
                     text: '✅ **Agent Registered Successfully!**\n\n🆔 **Agent ID:** `123`\n📛 **Name:** TradingBot\n📝 **Description:** AI trading assistant',
-                    action: 'REGISTER_AGENT_ERC8004',
+                    action: 'REGISTER_AGENT_OFFICIAL',
                 },
             },
         ],
@@ -271,7 +271,7 @@ Your agent is now registered on the official ERC-8004 IdentityRegistry!`;
                 name: '{{agent}}',
                 content: {
                     text: '🔄 Registering on Ethereum Sepolia...',
-                    action: 'REGISTER_AGENT_ERC8004',
+                    action: 'REGISTER_AGENT_OFFICIAL',
                 },
             },
         ],

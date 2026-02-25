@@ -186,14 +186,6 @@ export function addRegistrationToFile(
 }
 
 /**
- * Create an agentRegistry identifier.
- * Format: eip155:{chainId}:{identityRegistryAddress}
- */
-export function formatAgentRegistry(chainId: number, identityAddress: string): string {
-    return buildAgentRegistry(chainId, identityAddress);
-}
-
-/**
  * Estimate the size of a registration file as a data: URI.
  * Returns approximate byte size.
  */

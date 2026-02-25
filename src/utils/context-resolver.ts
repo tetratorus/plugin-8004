@@ -85,11 +85,11 @@ export interface ResolvedContext {
  * WHY ORDER MATTERS:
  * 1. Check other-network patterns FIRST - fail fast if user wants a different plugin
  * 2. Check explicit patterns - user specified a chain
- * 3. Fall back to default - no chain specified, use sensible default
+ * 3. Fall back to last used or default - respects sticky context
  * 
  * @throws Error if text indicates a network that is handled by another plugin
  */
-export function resolveContext(text: string, runtime: IAgentRuntime): ResolvedContext {
+export async function resolveContext(text: string, runtime: IAgentRuntime): Promise<ResolvedContext> {
     // STEP 1: Check for networks handled by other plugins - throw clear error
     for (const pattern of OTHER_NETWORK_PATTERNS) {
         if (pattern.test(text)) {
@@ -110,7 +110,7 @@ export function resolveContext(text: string, runtime: IAgentRuntime): ResolvedCo
                 // WHY CACHE: If user says "on ethereum" once, subsequent messages
                 // without explicit chain should default to their last choice.
                 // This creates a "sticky" context within a conversation.
-                setLastChainKey(runtime, chainKey).catch(() => {});
+                await setLastChainKey(runtime, chainKey);
                 return { chain, chainKey };
             }
         }
@@ -119,7 +119,7 @@ export function resolveContext(text: string, runtime: IAgentRuntime): ResolvedCo
     // STEP 3: Fall back to last used or default
     // WHY NOT JUST DEFAULT: Respects user's previous choice in conversation.
     // If they said "on ethereum" earlier, we use that until they change it.
-    const lastKey = getLastChainKeySync() || DEFAULT_CHAIN_KEY;
+    const lastKey = getLastChainKeySync();
     const chain = CHAINS[lastKey] || CHAINS[DEFAULT_CHAIN_KEY];
     
     return { chain, chainKey: lastKey };
@@ -146,29 +146,14 @@ export async function setLastChainKey(runtime: IAgentRuntime, chainKey: string):
 }
 
 /**
- * Get last used chain key from cache (async version).
- */
-export async function getLastChainKey(runtime: IAgentRuntime): Promise<string> {
-    try {
-        const cached = await runtime.getCache<string>(CONTEXT_CACHE_KEY);
-        const value = cached || DEFAULT_CHAIN_KEY;
-        lastChainKeySync = value;
-        return value;
-    } catch {
-        return DEFAULT_CHAIN_KEY;
-    }
-}
-
-/**
- * Simple sync fallback - always returns default.
+ * Simple sync fallback - returns in-memory cache or default.
  * 
- * WHY SYNC VERSION: resolveContext() is sync for simplicity - it's called
- * in action handlers where we don't want to await cache reads. The cache
- * is a nice-to-have optimization, not critical for correctness.
+ * WHY SYNC VERSION: For callers that cannot be async but need quick access
+ * to the last known value. Returns the in-memory cached value that was set
+ * by the most recent async operation.
  * 
- * WHY JUST RETURN DEFAULT: We could maintain a sync cache, but that adds
- * complexity. The async setLastChainKey() updates the persistent cache;
- * within a single conversation turn, the default is fine.
+ * WHY FALLBACK TO DEFAULT: If no value has been cached yet (first call),
+ * we return the sensible default chain key.
  */
 function getLastChainKeySync(): string {
     return lastChainKeySync || DEFAULT_CHAIN_KEY;

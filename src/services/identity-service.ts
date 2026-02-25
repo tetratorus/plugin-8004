@@ -254,11 +254,12 @@ export class IdentityService extends Service {
      * Get agent's tokenURI.
      */
     async getAgentURI(agentId: AgentId, chainId?: number): Promise<string | null> {
-        const contract = this.contracts.get(chainId || this.provider.getDefaultChainId());
+        const cid = chainId ?? this.provider.getDefaultChainId();
+        const contract = this.contracts.get(cid);
         if (!contract) return null;
 
         // Check cache
-        const cacheKey = `${CACHE_KEYS.AGENT_URI}:${chainId || 'default'}:${agentId}`;
+        const cacheKey = `${CACHE_KEYS.AGENT_URI}:${cid}:${agentId}`;
         const cached = await this.runtime.getCache<string>(cacheKey);
         if (cached) return cached;
 
@@ -275,7 +276,7 @@ export class IdentityService extends Service {
      * Update agent's tokenURI.
      */
     async setAgentURI(agentId: AgentId, newURI: string, chainId?: number): Promise<TransactionResult> {
-        const cid = chainId || this.provider.getDefaultChainId();
+        const cid = chainId ?? this.provider.getDefaultChainId();
         const contract = this.contracts.get(cid);
 
         if (!contract) {
@@ -290,7 +291,7 @@ export class IdentityService extends Service {
             const tx = await contract.setAgentURI(agentId, newURI);
             const receipt = await tx.wait();
 
-            // Invalidate cache
+            // Invalidate cache using consistent resolved chainId
             const cacheKey = `${CACHE_KEYS.AGENT_URI}:${cid}:${agentId}`;
             await this.runtime.setCache(cacheKey, null as any);
 

@@ -36,8 +36,12 @@ interface CheckReputationContent extends Content {
  */
 async function resolveRequestedAgent(
     runtime: IAgentRuntime,
-    content: CheckReputationContent
+    content: CheckReputationContent | null
 ): Promise<{ mode: 'official'; agentId: bigint } | { mode: 'legacy'; agentId: string } | { error: string }> {
+    if (!content) {
+        return { error: 'Invalid reputation check parameters: could not parse LLM response' };
+    }
+
     const raw = content.agentId;
     const isSelf = raw === 'self' || raw === 'me' || (typeof raw === 'string' && /^my$/i.test(raw.trim()));
 
@@ -121,7 +125,7 @@ export const checkReputationAction: Action = {
                 prompt: reputationCheckPrompt,
             });
 
-            const content = parseJSONObjectFromText(llmResponse) as CheckReputationContent;
+            const content = parseJSONObjectFromText(llmResponse) as CheckReputationContent | null;
             logger.log('CHECK_REPUTATION_ERC8004 extracted content:', content as any);
 
             const resolved = await resolveRequestedAgent(runtime, content);
@@ -293,4 +297,3 @@ The agent may not be registered yet. To register, use the REGISTER_AGENT action.
         ],
     ],
 };
-

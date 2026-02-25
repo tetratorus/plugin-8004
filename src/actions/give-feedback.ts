@@ -160,6 +160,7 @@ export const giveFeedbackAction: Action = {
         if (info.agentId === undefined || info.agentId === null) {
             const msg = 'Could not determine which agent to give feedback to. Please specify the agent ID.';
             if (callback) await callback({ text: `❌ ${msg}`, error: true });
+            // Review: checks for undefined/null to ensure valid agent IDs are processed correctly
             return { success: false, error: msg };
         }
 

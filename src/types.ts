@@ -112,6 +112,12 @@ export interface AgentService {
 
 /**
  * On-chain registration reference (for AgentRegistrationFile).
+ *
+ * agentId is intentionally a number (not bigint or string) to match the ERC-8004
+ * JSON representation. This relies on JavaScript's safe integer range
+ * (<= 2^53 - 1 / 9007199254740991), which is expected to cover NFT tokenIds in
+ * practice. If full precision beyond that is needed, consider adding runtime
+ * validation or switching to string-based serialization.
  */
 export interface OnChainRegistration {
     /** Agent ID (tokenId) on this chain */

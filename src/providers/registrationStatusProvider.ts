@@ -50,7 +50,7 @@ export const registrationStatusProvider: Provider = {
                 const owner = await identityService.getAgentOwner(resolved.agentId);
                 const uri = await identityService.getAgentURI(resolved.agentId);
                 const owns = await identityService.walletOwnsAgent(resolved.agentId);
-                const isRegistered = owner !== null || uri !== null;
+                const isRegistered = owner !== null;
                 const walletAddress = identityService.getWalletAddress();
                 const canWrite = identityService.canWrite();
                 let summaryStr = 'No feedback yet.';
@@ -75,7 +75,7 @@ export const registrationStatusProvider: Provider = {
                         agentId: resolved.agentId.toString(),
                         canWrite,
                         walletAddress: walletAddress ?? null,
-                        canRegister: canWrite,
+                        canRegister: canWrite && !isRegistered,
                     },
                     data: {
                         serviceAvailable: true,
@@ -86,7 +86,7 @@ export const registrationStatusProvider: Provider = {
                         walletOwnsAgent: owns,
                         canWrite,
                         walletAddress: walletAddress ?? null,
-                        canRegister: canWrite,
+                        canRegister: canWrite && !isRegistered,
                     },
                 };
             }
@@ -208,4 +208,3 @@ export const registrationStatusProvider: Provider = {
         }
     },
 };
-

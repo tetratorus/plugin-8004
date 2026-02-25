@@ -21,8 +21,8 @@ const ERC8004_AGENT_ID_KEY = 'ERC8004_AGENT_ID';
  *
  * - ERC8004_AGENT_ID (string from env): parse as non-negative integer => official mode (bigint).
  * - Otherwise => legacy mode (string from ERC8004Service.getAgentId() or fallback).
- * WHY parseInt(trimmed, 10) + Number.isInteger(n): we only treat true integers as official;
- * Number("42.5") would give 42 and incorrectly switch to official; parseInt + isInteger avoids that.
+ * WHY /^\d+$/ regex: we only treat strings that are purely digits as official integers;
+ * this rejects "42.5", "42abc", etc. and correctly routes them to legacy mode.
  *
  * @returns ResolvedAgent or null when no legacy service and no valid config.
  */

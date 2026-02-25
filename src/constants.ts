@@ -58,8 +58,12 @@ export const PLUGIN_DESCRIPTION = 'Official ERC-8004 on-chain identity and reput
 // These should be migrated to use chain-registry.ts and abis.ts
 //
 
-/** @deprecated Use CHAINS from chain-registry.ts */
-export const DEFAULT_CHAIN_ID = 11155111; // ETH Sepolia (was Base Mainnet)
+/** 
+ * @deprecated Use CHAINS from chain-registry.ts
+ * WARNING: Kept as Base Mainnet (8453) for backward compatibility with existing deployments.
+ * If you need a different network, explicitly set ERC8004_CHAIN_ID in your configuration.
+ */
+export const DEFAULT_CHAIN_ID = 8453; // Base Mainnet (legacy default - DO NOT CHANGE)
 
 /** @deprecated Use CHAINS from chain-registry.ts */
 export const SUPPORTED_CHAINS = {
@@ -112,4 +116,3 @@ export const DEFAULT_REGISTRIES: Array<{
     isDefault: boolean;
     handlerType?: string;
 }> = [];
-
