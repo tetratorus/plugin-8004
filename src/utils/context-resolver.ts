@@ -37,7 +37,18 @@ import type { IAgentRuntime } from '@elizaos/core';
 import { CHAINS, DEFAULT_CHAIN_KEY, type ChainConfig } from '../chain-registry';
 
 const CONTEXT_CACHE_KEY = 'erc8004:context:chain-key';
-let lastChainKeySync: string | null = null;
+
+// Use WeakMap to avoid memory leaks - entries are removed when runtime is GC'd
+const runtimeState = new WeakMap<IAgentRuntime, { lastChainKey: string | null }>();
+
+function getState(runtime: IAgentRuntime) {
+    let state = runtimeState.get(runtime);
+    if (!state) {
+        state = { lastChainKey: null };
+        runtimeState.set(runtime, state);
+    }
+    return state;
+}
 
 /**
  * Chain detection patterns - STRICT matching only.
@@ -85,13 +96,14 @@ async function getLastChainKey(runtime: IAgentRuntime): Promise<string> {
     try {
         const cached = await runtime.getCache(CONTEXT_CACHE_KEY);
         if (cached) {
-            lastChainKeySync = cached;
+            getState(runtime).lastChainKey = cached;
             return cached;
         }
     } catch {
         // Cache read failure is non-fatal
     }
-    return lastChainKeySync || DEFAULT_CHAIN_KEY;
+    const state = getState(runtime);
+    return state.lastChainKey || DEFAULT_CHAIN_KEY;
 }
 
 /**
@@ -147,9 +159,9 @@ export async function resolveContext(text: string, runtime: IAgentRuntime): Prom
  * Save last used chain key to cache.
  */
 export async function setLastChainKey(runtime: IAgentRuntime, chainKey: string): Promise<void> {
-    // Review: caching the last chain key enhances performance and state consistency across calls
+    // Review: per-runtime state prevents cross-contamination between agents
     try {
-        lastChainKeySync = chainKey;
+        getState(runtime).lastChainKey = chainKey;
         await runtime.setCache(CONTEXT_CACHE_KEY, chainKey);
     } catch {
         // Cache write failure is non-fatal
@@ -166,8 +178,9 @@ export async function setLastChainKey(runtime: IAgentRuntime, chainKey: string):
  * WHY FALLBACK TO DEFAULT: If no value has been cached yet (first call),
  * we return the sensible default chain key.
  */
-function getLastChainKeySync(): string {
-    return lastChainKeySync || DEFAULT_CHAIN_KEY;
+function getLastChainKeySync(runtime: IAgentRuntime): string {
+    const state = getState(runtime);
+    return state.lastChainKey || DEFAULT_CHAIN_KEY;
 }
 
 /**
