@@ -234,19 +234,17 @@ export class ReputationService extends Service {
             const tx = await contract.revokeFeedback(agentId, feedbackIndex);
             const receipt = await tx.wait();
 
-            // Invalidate cached feedback summaries and clients for this agent
-            const summaryKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${cid}:${agentId}`;
+            // Invalidate all cached feedback summaries and clients for this agent
+            const cacheBaseKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${cid}:${agentId}`;
             const clientsKey = `${CACHE_KEYS.FEEDBACK_CLIENTS}:${cid}:${agentId}`;
             await Promise.all([
-                this.runtime.setCache(summaryKey, null as any),
-                this.runtime.setCache(clientsKey, null as any),
-            ]);
-            
-            // Invalidate cached feedback summaries and clients for this agent
-            const summaryKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${cid}:${agentId}`;
-            const clientsKey = `${CACHE_KEYS.FEEDBACK_CLIENTS}:${cid}:${agentId}`;
-            await Promise.all([
-                this.runtime.setCache(summaryKey, null as any),
+                // Invalidate untagged summary
+                this.runtime.setCache(`${cacheBaseKey}:::all`, null as any),
+                // Invalidate summary for common tags
+                this.runtime.setCache(`${cacheBaseKey}:quality::all`, null as any),
+                this.runtime.setCache(`${cacheBaseKey}:speed::all`, null as any),
+                this.runtime.setCache(`${cacheBaseKey}:response::all`, null as any),
+                // Clear clients cache
                 this.runtime.setCache(clientsKey, null as any),
             ]);
             
