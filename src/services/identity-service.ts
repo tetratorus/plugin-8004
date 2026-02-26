@@ -297,7 +297,7 @@ export class IdentityService extends Service {
             const receipt = await tx.wait();
 
             // Invalidate cache using consistent resolved chainId
-            const cacheKey = `${CACHE_KEYS.AGENT_URI}:${cid}:${agentId}`;
+            const cacheKey = `${CACHE_KEYS.AGENT_URI}:${chainId}:${agentId}`;
             await this.runtime.setCache(cacheKey, null as any);
 
             return { success: true, transactionHash: receipt?.hash };

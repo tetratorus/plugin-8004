@@ -106,7 +106,7 @@ function countWideChars(str: string): number {
  */
 function visibleLength(str: string): number {
     // First strip ANSI codes
-    const clean = stripAnsi(str);
+    const clean = normalizeForWidth(stripAnsi(str));
     // Then normalize any composite emoji/characters
     const normalized = normalizeForWidth(clean);
     // Finally count basic characters plus double-width chars

@@ -113,10 +113,11 @@ export async function fetchRegistrationFile(uri: string): Promise<AgentRegistrat
 }
 
 /**
-   * Create a minimal registration file.
-   *
-   * WHY "type" FIELD: The ERC-8004 spec uses this as a schema identifier.
-   * Tools can check this to know how to parse the rest of the file.
+   * THIS FUNCTION IS UNUSED
+ * Create a minimal registration file.
+ *
+ * WHY "type" FIELD: The ERC-8004 spec uses this as a schema identifier.
+ * Tools can check this to know how to parse the rest of the file.
    *
    * WHY "active: true" DEFAULT: New registrations are active. The agent
    * can later set active: false to indicate they're no longer operating.
