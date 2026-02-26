@@ -113,11 +113,23 @@ export interface AgentService {
 /**
  * On-chain registration reference (for AgentRegistrationFile).
  *
- * agentId is intentionally a number (not bigint or string) to match the ERC-8004
- * JSON representation. This relies on JavaScript's safe integer range
- * (<= 2^53 - 1 / 9007199254740991), which is expected to cover NFT tokenIds in
- * practice. If full precision beyond that is needed, consider adding runtime
- * validation or switching to string-based serialization.
+ * IMPORTANT: agentId is intentionally a number (not bigint or string) to match
+ * the ERC-8004 JSON representation. This design choice relies on JavaScript's
+ * safe integer range (<= 2^53 - 1 / 9007199254740991), which is expected to
+ * cover NFT tokenIds in practice.
+ *
+ * TRADE-OFFS:
+ * - ✅ Matches the official ERC-8004 JSON schema
+ * - ✅ Works with standard JSON.stringify/parse without custom serialization
+ * - ⚠️ Limits precision to Number.MAX_SAFE_INTEGER (9007199254740991)
+ *
+ * ALTERNATIVES IF FULL PRECISION NEEDED:
+ * 1. Add runtime validation to check agentId <= Number.MAX_SAFE_INTEGER
+ * 2. Switch to string-based serialization (requires custom JSON handling)
+ * 3. Use bigint with custom JSON serializer/deserializer
+ *
+ * For context, see the conversion in src/utils/agent-uri.ts where bigint
+ * values from contracts are converted to number for JSON storage.
  */
 export interface OnChainRegistration {
     /** Agent ID (tokenId) on this chain */

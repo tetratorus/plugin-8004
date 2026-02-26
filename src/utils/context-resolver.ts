@@ -59,10 +59,8 @@ const CHAIN_PATTERNS: Array<{ pattern: RegExp; chainKey: string }> = [
     { pattern: /\bon\s+sepolia\b/i, chainKey: 'ETH_SEPOLIA' },
     { pattern: /\bon\s+erc-?8004\b/i, chainKey: 'ETH_SEPOLIA' }, // "on erc8004" or "on erc-8004"
     
-    // Base Mainnet - reserved for when official contracts deploy there
-    { pattern: /\bon\s+base\s+mainnet\b/i, chainKey: 'BASE_MAINNET' },
-    // NOTE: "on base" alone is intentionally NOT matched.
-    // WHY: Ambiguous - could mean Base Mainnet or Base Sepolia. We require "on base mainnet" for clarity.
+    // NOTE: Base Mainnet pattern removed - chain not yet supported.
+    // Will be re-added when CHAINS['BASE_MAINNET'] is uncommented in chain-registry.ts
 ];
 
 /**
@@ -72,6 +70,7 @@ const CHAIN_PATTERNS: Array<{ pattern: RegExp; chainKey: string }> = [
 const OTHER_NETWORK_PATTERNS = [
     /\bon\s+babylon\b/i,
     /\bon\s+base\s+sepolia\b/i,
+    /\bon\s+base\s+mainnet\b/i, // Treat as unsupported until chain config is added
 ];
 
 export interface ResolvedContext {
@@ -88,6 +87,7 @@ export interface ResolvedContext {
  * 3. Fall back to last used or default - respects sticky context
  * 
  * @throws Error if text indicates a network that is handled by another plugin
+ * @throws Error if text matches a chain pattern but the chain is not configured
  */
 export async function resolveContext(text: string, runtime: IAgentRuntime): Promise<ResolvedContext> {
     // STEP 1: Check for networks handled by other plugins - throw clear error
@@ -113,6 +113,8 @@ export async function resolveContext(text: string, runtime: IAgentRuntime): Prom
                 await setLastChainKey(runtime, chainKey);
                 return { chain, chainKey };
             }
+            // Chain pattern matched but chain is not configured - fail fast
+            throw new Error(`Requested chain "${chainKey}" is not configured`);
         }
     }
 
@@ -123,14 +125,6 @@ export async function resolveContext(text: string, runtime: IAgentRuntime): Prom
     const chain = CHAINS[lastKey] || CHAINS[DEFAULT_CHAIN_KEY];
     
     return { chain, chainKey: lastKey };
-}
-
-/**
- * Get the default context without text parsing.
- */
-export function getDefaultContext(): ResolvedContext {
-    const chain = CHAINS[DEFAULT_CHAIN_KEY];
-    return { chain, chainKey: DEFAULT_CHAIN_KEY };
 }
 
 /**

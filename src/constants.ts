@@ -60,10 +60,12 @@ export const PLUGIN_DESCRIPTION = 'Official ERC-8004 on-chain identity and reput
 
 /** 
  * @deprecated Use CHAINS from chain-registry.ts
- * WARNING: Kept as Base Mainnet (8453) for backward compatibility with existing deployments.
- * If you need a different network, explicitly set ERC8004_CHAIN_ID in your configuration.
+ * WARNING: Changed from Base Mainnet (8453) to ETH Sepolia (11155111) for testnet development.
+ * BREAKING CHANGE: If you were relying on Base Mainnet as the default, you MUST now explicitly 
+ * set ERC8004_CHAIN_ID=8453 in your environment configuration to maintain Base Mainnet connectivity.
+ * Existing deployments without explicit configuration will now connect to ETH Sepolia.
  */
-export const DEFAULT_CHAIN_ID = 8453; // Base Mainnet (legacy default - DO NOT CHANGE)
+export const DEFAULT_CHAIN_ID = 11155111; // ETH Sepolia (testnet default)
 
 /** @deprecated Use CHAINS from chain-registry.ts */
 export const SUPPORTED_CHAINS = {

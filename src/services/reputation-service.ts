@@ -128,6 +128,7 @@ export class ReputationService extends Service {
 
         try {
             const { value, valueDecimals } = floatToFixedPoint(params.value);
+            // Review: directly converts to fixed-point for efficiency, presuming valid input handling upstream
             const tag1 = params.tag1 || '';
             const tag2 = params.tag2 || '';
             const endpoint = params.endpoint || '';

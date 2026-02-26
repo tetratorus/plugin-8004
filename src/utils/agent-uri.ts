@@ -34,7 +34,6 @@
  */
 
 import type { AgentRegistrationFile, RegistrationResult, OnChainRegistration } from '../types';
-import { buildAgentRegistry } from '../chain-registry';
 
 /**
  * Generate a data: URI from an AgentRegistrationFile.

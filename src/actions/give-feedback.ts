@@ -156,8 +156,6 @@ export const giveFeedbackAction: Action = {
 
         // Validate required fields
         if (info.agentId === undefined || info.agentId === null) {
-// Validate required fields
-        if (info.agentId === undefined || info.agentId === null) {
             const msg = 'Could not determine which agent to give feedback to. Please specify the agent ID.';
             if (callback) await callback({ text: `❌ ${msg}`, error: true });
             // Review: checks for undefined/null to ensure valid agent IDs are processed correctly
@@ -170,7 +168,13 @@ export const giveFeedbackAction: Action = {
             return { success: false, error: msg };
         }
 
-        const agentId = BigInt(info.agentId) as AgentId;
+        const agentIdNum = Math.trunc(Number(info.agentId));
+        if (!Number.isFinite(agentIdNum) || agentIdNum < 0) {
+            const msg = 'Invalid agent ID. Agent ID must be a non-negative integer.';
+            if (callback) await callback({ text: `❌ ${msg}`, error: true });
+            return { success: false, error: msg };
+        }
+        const agentId = BigInt(agentIdNum) as AgentId;
 
         const tag1 = normalizeTag1(info.tag1);
         const tag2 = normalizeTag2(info.tag2, tag1 || undefined);
@@ -178,7 +182,7 @@ export const giveFeedbackAction: Action = {
         // Send progress message
         if (callback) {
             await callback({
-                text: `🔄 Submitting feedback for agent ${info.agentId}...\n\nValue: ${info.value}\nTags: ${[tag1, tag2].filter(Boolean).join(', ') || 'none'}`,
+                text: `🔄 Submitting feedback for agent ${agentIdNum}...\n\nValue: ${info.value}\nTags: ${[tag1, tag2].filter(Boolean).join(', ') || 'none'}`,
             });
         }
 
@@ -208,7 +212,7 @@ export const giveFeedbackAction: Action = {
 
             const responseText = `✅ **Feedback Submitted!**
 
-🎯 **Agent ID:** \`${info.agentId}\`
+🎯 **Agent ID:** \`${agentIdNum}\`
 📊 **Score:** ${info.value}
 🏷️ **Tags:** ${[tag1, tag2].filter(Boolean).join(', ') || 'none'}
 📝 **Feedback Index:** \`${result.feedbackIndex}\`
@@ -222,7 +226,7 @@ Your feedback has been recorded on the ERC-8004 ReputationRegistry!`;
             return {
                 success: true,
                 data: {
-                    agentId: info.agentId.toString(),
+                    agentId: agentIdNum.toString(),
                     value: info.value,
                     feedbackIndex: result.feedbackIndex?.toString(),
                     txHash: result.txHash,

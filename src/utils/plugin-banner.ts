@@ -62,13 +62,45 @@ function stripAnsi(str: string): string {
 }
 
 /**
- * Count wide characters (emojis render as 2 chars wide in terminals)
+ * Remove variation selectors and zero-width joiners that don't affect display width
+ */
+function normalizeForWidth(str: string): string {
+    // Remove variation selectors (VS15, VS16), zero-width joiners, and other zero-width characters
+    return str
+        .replace(/[\uFE00-\uFE0F]/g, '') // Variation selectors
+        .replace(/\u200D/g, '') // Zero-width joiner
+        .replace(/[\u200B-\u200F]/g, '') // Other zero-width characters
+        .replace(/\uFEFF/g, ''); // Zero-width no-break space
+}
+
+/**
+ * Count wide characters (emojis and other characters that render as 2 chars wide in terminals)
  */
 function countWideChars(str: string): number {
-    // Common status emojis that render as 2 chars wide
-    const wideEmojis = /[\u{2705}\u{26A0}\u{FE0F}?\u{274C}\u{2714}\u{2718}\u{1F534}\u{1F535}\u{1F7E2}\u{1F7E1}]/gu;
-    const matches = str.match(wideEmojis);
-    return matches ? matches.length : 0;
+    let count = 0;
+    
+    // Normalize the string to remove variation selectors and ZWJ sequences
+    const normalized = normalizeForWidth(str);
+    
+    for (const char of normalized) {
+        const code = char.codePointAt(0);
+        if (code === undefined) continue;
+        
+        // East Asian Width full-width and wide characters
+        // Emoji ranges (most common)
+        if (
+            (code >= 0x1F300 && code <= 0x1F9FF) || // Misc symbols and pictographs, emoticons, etc.
+            (code >= 0x2600 && code <= 0x26FF) ||   // Misc symbols (including ⚠️)
+            (code >= 0x2700 && code <= 0x27BF) ||   // Dingbats
+            (code >= 0x1F000 && code <= 0x1F02F) || // Mahjong, dominoes
+            (code >= 0x1F0A0 && code <= 0x1F0FF) || // Playing cards
+            (code >= 0x1FA70 && code <= 0x1FAFF)    // Symbols and pictographs extended
+        ) {
+            count++;
+        }
+    }
+    
+    return count;
 }
 
 /**
@@ -76,7 +108,8 @@ function countWideChars(str: string): number {
  */
 function visibleLength(str: string): number {
     const clean = stripAnsi(str);
-    return clean.length + countWideChars(clean);
+    const normalized = normalizeForWidth(clean);
+    return normalized.length + countWideChars(clean);
 }
 
 /**
@@ -205,7 +238,8 @@ function generateSettingsTable(runtime: IAgentRuntime, settings: SettingConfig[]
         const rawValueStr = hasValue ? String(rawValue) : undefined;
         const isUserSet = hasValue;
         const displayValue = rawValueStr ?? setting.defaultValue ?? '(not set)';
-        const maskedValue = setting.isSecret && rawValueStr !== undefined ? maskValue(rawValueStr) : displayValue;
+        const maskedValue =
+            setting.isSecret && rawValueStr !== undefined ? maskValue(rawValueStr) : displayValue;
 
         // Setting name
         const nameText = truncate(setting.key, COL_NAME);
