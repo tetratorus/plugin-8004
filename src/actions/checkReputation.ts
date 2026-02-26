@@ -53,7 +53,7 @@ async function resolveRequestedAgent(
         return resolved;
     }
 
-    const asNum = typeof raw === 'number' ? raw : parseInt(String(raw).trim(), 10);
+    const asNum = typeof raw === 'number' ? raw : (/^\d+$/.test(String(raw).trim()) ? parseInt(raw, 10) : NaN);
     if (Number.isInteger(asNum) && asNum >= 0) {
         return { mode: 'official', agentId: BigInt(asNum) };
     }
