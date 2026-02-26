@@ -105,9 +105,15 @@ function countWideChars(str: string): number {
  * Get visible length (accounting for ANSI codes and wide emojis)
  */
 function visibleLength(str: string): number {
+    // First strip ANSI codes
     const clean = stripAnsi(str);
+    // Then normalize any composite emoji/characters
     const normalized = normalizeForWidth(clean);
-    return normalized.length + countWideChars(normalized);
+    // Finally count basic characters plus double-width chars
+    const baseLength = normalized.length;
+    const wideCount = countWideChars(normalized);
+    // Each wide char takes 2 spaces, but we already counted it once in baseLength
+    return baseLength + wideCount;
 }
 
 /**
