@@ -186,15 +186,20 @@ export const registerAgentERC8004Action: Action = {
                 chainId: context.chain.chainId,
             });
 
-            const explorerUrl = context.chain.chainId === 11155111 
-                ? `https://sepolia.etherscan.io/tx/${result.txHash}`
-                : `https://etherscan.io/tx/${result.txHash}`;
+            const explorerUrls: Record<number, string> = {
+                1: 'https://etherscan.io',
+                11155111: 'https://sepolia.etherscan.io'
+            };
+            // Use chain-specific explorer URL if available, otherwise construct a generic blockchain explorer URL
+            const explorerUrl = explorerUrls[context.chain.chainId] 
+                ? `${explorerUrls[context.chain.chainId]}/tx/${result.txHash}`
+                : `${context.chain.name.toLowerCase()}.blockscout.com/tx/${result.txHash}`;
 
             let paymentLine = '';
             if (result.setAgentWalletTxHash) {
-                const walletTxUrl = context.chain.chainId === 11155111
-                    ? `https://sepolia.etherscan.io/tx/${result.setAgentWalletTxHash}`
-                    : `https://etherscan.io/tx/${result.setAgentWalletTxHash}`;
+                const walletTxUrl = explorerUrls[context.chain.chainId]
+                    ? `${explorerUrls[context.chain.chainId]}/tx/${result.setAgentWalletTxHash}`
+                    : `${context.chain.name.toLowerCase()}.blockscout.com/tx/${result.setAgentWalletTxHash}`;
                 paymentLine = `• Payment wallet (agentWallet): Set in [second tx](${walletTxUrl})\n`;
             }
 
