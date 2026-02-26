@@ -127,6 +127,9 @@ export class ReputationService extends Service {
         }
 
         try {
+            if (!Number.isInteger(params.value)) {
+                return { success: false, error: 'Feedback value must be an integer.' };
+            }
             const { value, valueDecimals } = floatToFixedPoint(params.value);
             // Review: directly converts to fixed-point for efficiency, presuming valid input handling upstream
             const tag1 = params.tag1 || '';
@@ -186,9 +189,14 @@ export class ReputationService extends Service {
             this.runtime.logger.info(`Feedback given! TX: ${receipt.hash}, Index: ${feedbackIndex}`);
 
             // Invalidate cached feedback summaries for this agent
-            const cacheBaseKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${chainId || 'default'}:${params.agentId}`;
-            await this.runtime.setCache(`${cacheBaseKey}:${tag1}:${tag2}`, null as any);
-            await this.runtime.setCache(`${cacheBaseKey}::`, null as any);
+            const cacheBaseKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${params.chainId || 'default'}:${params.agentId}`;
+            const clientsKey = `${CACHE_KEYS.FEEDBACK_CLIENTS}:${params.chainId || 'default'}:${params.agentId}`;
+
+            await Promise.all([
+                this.runtime.setCache(`${cacheBaseKey}:${tag1}:${tag2}`, null as any),
+                this.runtime.setCache(`${cacheBaseKey}::`, null as any),
+                this.runtime.setCache(clientsKey, null as any),
+            ]);
 
             return {
                 success: true,
@@ -225,6 +233,14 @@ export class ReputationService extends Service {
         try {
             const tx = await contract.revokeFeedback(agentId, feedbackIndex);
             const receipt = await tx.wait();
+
+            // Invalidate cached feedback summaries and clients for this agent
+            const summaryKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${cid}:${agentId}`;
+            const clientsKey = `${CACHE_KEYS.FEEDBACK_CLIENTS}:${cid}:${agentId}`;
+            await Promise.all([
+                this.runtime.setCache(summaryKey, null as any),
+                this.runtime.setCache(clientsKey, null as any),
+            ]);
             
             // Invalidate cached feedback summaries and clients for this agent
             const summaryKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${cid}:${agentId}`;
