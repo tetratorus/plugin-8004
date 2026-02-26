@@ -79,10 +79,7 @@ function normalizeForWidth(str: string): string {
 function countWideChars(str: string): number {
     let count = 0;
     
-    // Normalize the string to remove variation selectors and ZWJ sequences
-    const normalized = normalizeForWidth(str);
-    
-    for (const char of normalized) {
+    for (const char of str) {
         const code = char.codePointAt(0);
         if (code === undefined) continue;
         
@@ -109,7 +106,7 @@ function countWideChars(str: string): number {
 function visibleLength(str: string): number {
     const clean = stripAnsi(str);
     const normalized = normalizeForWidth(clean);
-    return normalized.length + countWideChars(clean);
+    return normalized.length + countWideChars(normalized);
 }
 
 /**

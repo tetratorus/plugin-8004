@@ -218,6 +218,10 @@ export class IdentityService extends Service {
                 const updateTx = await contract.setAgentURI(agentId, updatedUri);
                 await updateTx.wait();
                 this.runtime.logger.info('agentURI updated successfully');
+
+                // Invalidate cache with resolved chainId
+                const cacheKey = `${CACHE_KEYS.AGENT_URI}:${chainId}:${agentId}`;
+                await this.runtime.setCache(cacheKey, null as any);
             } catch (error) {
                 // Non-fatal - agent is registered, just URI update failed
                 this.runtime.logger.warn(`Failed to update agentURI: ${error}`);
@@ -258,7 +262,7 @@ export class IdentityService extends Service {
         const contract = this.contracts.get(cid);
         if (!contract) return null;
 
-        // Check cache
+        // Check cache - use resolved chainId consistently
         const cacheKey = `${CACHE_KEYS.AGENT_URI}:${cid}:${agentId}`;
         const cached = await this.runtime.getCache<string>(cacheKey);
         if (cached) return cached;

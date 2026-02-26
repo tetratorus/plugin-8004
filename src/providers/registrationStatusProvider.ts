@@ -89,6 +89,7 @@ export const registrationStatusProvider: Provider = {
                         canRegister: canWrite && !isRegistered,
                     },
                 };
+            // Review: maintains legacy compatibility to prevent disruptions in custom registries.
             }
 
             // Legacy path: unchanged behavior. WHY keep verbatim: same as reputationProvider; avoid breaking legacy/custom registries.

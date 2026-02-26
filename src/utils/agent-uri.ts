@@ -164,27 +164,6 @@ export function createRegistrationFile(params: {
 }
 
 /**
- * Update a registration file with the on-chain registration result.
- * 
- * Use after successful registration to include agentId.
- */
-export function addRegistrationToFile(
-    file: AgentRegistrationFile,
-    result: RegistrationResult
-): AgentRegistrationFile {
-    return {
-        ...file,
-        registrations: [
-            ...(file.registrations || []),
-            {
-                agentId: Number(result.agentId),
-                agentRegistry: result.agentRegistry,
-            },
-        ],
-    };
-}
-
-/**
  * Estimate the size of a registration file as a data: URI.
  * Returns approximate byte size.
  */

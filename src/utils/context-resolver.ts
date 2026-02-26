@@ -131,6 +131,7 @@ export async function resolveContext(text: string, runtime: IAgentRuntime): Prom
  * Save last used chain key to cache.
  */
 export async function setLastChainKey(runtime: IAgentRuntime, chainKey: string): Promise<void> {
+    // Review: caching the last chain key enhances performance and state consistency across calls
     try {
         lastChainKeySync = chainKey;
         await runtime.setCache(CONTEXT_CACHE_KEY, chainKey);

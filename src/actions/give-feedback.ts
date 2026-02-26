@@ -114,7 +114,7 @@ export const giveFeedbackAction: Action = {
         // Resolve target chain
         let context;
         try {
-            context = resolveContext(text, runtime);
+            context = await resolveContext(text, runtime);
         } catch (error) {
             const msg = error instanceof Error ? error.message : String(error);
             if (callback) await callback({ text: `❌ ${msg}`, error: true });
@@ -158,7 +158,6 @@ export const giveFeedbackAction: Action = {
         if (info.agentId === undefined || info.agentId === null) {
             const msg = 'Could not determine which agent to give feedback to. Please specify the agent ID.';
             if (callback) await callback({ text: `❌ ${msg}`, error: true });
-            // Review: checks for undefined/null to ensure valid agent IDs are processed correctly
             return { success: false, error: msg };
         }
 
