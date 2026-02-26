@@ -45,6 +45,7 @@ export const CACHE_TTL = {
     AGENT_OWNER: 600,    // 10 minutes
     AGENT_BALANCE: 300,  // 5 minutes
     FEEDBACK: 60,        // 1 minute
+// Review: matches legacy keys while maintaining consistent caching behavior for agents
 } as const;
 
 /**
