@@ -114,7 +114,7 @@ export const registerAgentERC8004Action: Action = {
         let context;
         try {
             // Review: async resolved value needed for proper error handling and context access.
-            context = resolveContext(text, runtime);
+            context = await resolveContext(text, runtime);
         } catch (error) {
             // Other-network detection throws - return helpful error
             const msg = error instanceof Error ? error.message : String(error);
