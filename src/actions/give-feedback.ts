@@ -155,11 +155,14 @@ export const giveFeedbackAction: Action = {
         }
 
         // Validate required fields
-        if (info.agentId === undefined || info.agentId === null) {
-            const msg = 'Could not determine which agent to give feedback to. Please specify the agent ID.';
+        // Validate required fields
+        const agentIdNum = Math.trunc(Number(info.agentId));
+        if (!Number.isFinite(agentIdNum) || agentIdNum < 0) {
+            const msg = 'Invalid agent ID. Agent ID must be a non-negative integer.';
             if (callback) await callback({ text: `❌ ${msg}`, error: true });
             return { success: false, error: msg };
         }
+        const agentId = BigInt(agentIdNum) as AgentId;
 // Review: allows null/undefined for agentId but treats 0 as a valid input for feedback.
 
         if (info.value === undefined) {
