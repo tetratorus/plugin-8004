@@ -113,23 +113,24 @@ export async function fetchRegistrationFile(uri: string): Promise<AgentRegistrat
 }
 
 /**
- * Create a minimal registration file.
- * 
- * WHY "type" FIELD: The ERC-8004 spec uses this as a schema identifier.
- * Tools can check this to know how to parse the rest of the file.
- * 
- * WHY "active: true" DEFAULT: New registrations are active. The agent
- * can later set active: false to indicate they're no longer operating.
- * 
- * WHY SERVICES ARRAY: ERC-8004 is designed for agent interoperability.
- * The services array tells other agents how to communicate (A2A, MCP, etc.)
- * 
- * @param params.name - Agent display name
- * @param params.description - Agent description
- * @param params.services - Optional service endpoints (A2A, MCP, etc.)
- * @param params.image - Optional image URL
- * @param params.registration - Optional registration result (add after on-chain registration)
- */
+   * Create a minimal registration file.
+   *
+   * WHY "type" FIELD: The ERC-8004 spec uses this as a schema identifier.
+   * Tools can check this to know how to parse the rest of the file.
+   *
+   * WHY "active: true" DEFAULT: New registrations are active. The agent
+   * can later set active: false to indicate they're no longer operating.
+   *
+   * WHY SERVICES ARRAY: ERC-8004 is designed for agent interoperability.
+   * The services array tells other agents how to communicate (A2A, MCP, etc.)
+   *
+   * @param params.name - Agent display name
+   * @param params.description - Agent description
+   * @param params.services - Optional service endpoints (A2A, MCP, etc.)
+   * @param params.image - Optional image URL
+   * @param params.registration - Optional registration result (add after on-chain registration)
+   */
+  */
 export function createRegistrationFile(params: {
     name: string;
     description: string;
