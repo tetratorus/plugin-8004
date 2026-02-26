@@ -58,7 +58,7 @@ const C = {
  * Strip ANSI codes from string for length calculation
  */
 function stripAnsi(str: string): string {
-    return str.replace(/\x1b\[[0-9;]*m/g, '');
+    return str.replace(/\x1b\[[0-9;]*m/g, '').replace(/[\uFE00-\uFE0F]/g, '').replace(/\u200D/g, '').replace(/[\u200B-\u200F]/g, '').replace(/\uFEFF/g, '');
 }
 
 /**
@@ -238,7 +238,7 @@ function generateSettingsTable(runtime: IAgentRuntime, settings: SettingConfig[]
     // Table rows
     for (const setting of settings) {
         const rawValue = runtime.getSetting(setting.key);
-        const hasValue = rawValue !== undefined && rawValue !== null && rawValue !== '' && rawValue !== false && rawValue !== 0;
+        const hasValue = rawValue !== undefined && rawValue !== null && rawValue !== '';
         const rawValueStr = hasValue ? String(rawValue) : undefined;
         const isUserSet = hasValue;
         const displayValue = rawValueStr ?? setting.defaultValue ?? '(not set)';
