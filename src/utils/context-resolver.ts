@@ -171,14 +171,6 @@ function getLastChainKeySync(): string {
 }
 
 /**
- * Check if text mentions a specific chain.
- */
-export function mentionsChain(text: string, chainKey: string): boolean {
-    const patterns = CHAIN_PATTERNS.filter(p => p.chainKey === chainKey);
-    return patterns.some(p => p.pattern.test(text));
-}
-
-/**
  * Check if text mentions a network that is handled by another plugin.
  */
 export function mentionsOtherNetwork(text: string): boolean {
