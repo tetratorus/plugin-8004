@@ -194,5 +194,5 @@ export function isFileTooLargeForDataUri(file: AgentRegistrationFile, maxBytes =
 // These exports are deprecated, use the functions from chain-registry.ts instead
 export {
     buildAgentRegistry,
-    formatAgentRegistry,
+    
 } from '../chain-registry';
