@@ -142,9 +142,8 @@ export async function validateERC8004Config(
             }
             if (!privateKey && evmPrivateKey) {
                 privateKey = evmPrivateKey;
-                const evmPrivateKeyStr = typeof evmPrivateKey === 'string' ? evmPrivateKey : String(evmPrivateKey);
                 runtime.logger?.debug(
-                    { hasPrivateKey: !!evmPrivateKeyStr, source: 'EVM_PRIVATE_KEY' },
+                    { hasPrivateKey: !!evmPrivateKey, source: 'EVM_PRIVATE_KEY' },
                     'ERC-8004: Using fallback private key'
                 );
             }
