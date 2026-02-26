@@ -27,9 +27,9 @@ The plugin now includes dedicated services for the **official ERC-8004 specifica
 
 ### IdentityService
 
-Interacts with the official `IdentityRegistry` contract (ERC-721 based agent identity).
+Interacts with the official `IdentityRegistry` contract (ERC-721-based agent identity).
 
-```typescript
+` ` `typescript
 import { IdentityService, SERVICE_NAMES } from '@elizaos/plugin-8004';
 
 const identityService = runtime.getService<IdentityService>(SERVICE_NAMES.IDENTITY);
@@ -55,13 +55,13 @@ await identityService.setAgentURI(BigInt(42), 'ipfs://Qm...');
 // Get/set metadata
 const metadata = await identityService.getMetadata(BigInt(42), 'capabilities');
 await identityService.setMetadata(BigInt(42), 'capabilities', new Uint8Array([...]));
-```
+` ` `
 
 ### ReputationService
 
 Interacts with the official `ReputationRegistry` contract (feedback-based reputation).
 
-```typescript
+` ` `typescript
 import { ReputationService, SERVICE_NAMES } from '@elizaos/plugin-8004';
 
 const reputationService = runtime.getService<ReputationService>(SERVICE_NAMES.REPUTATION);
@@ -91,7 +91,7 @@ const feedback = await reputationService.readFeedback(
 
 // Revoke feedback
 await reputationService.revokeFeedback(BigInt(42), BigInt(1));
-```
+` ` `
 
 ### Key Differences from Legacy Service
 
@@ -126,17 +126,17 @@ Before you begin, make sure you have:
 
 Since `bun add @elizaos/plugin-8004` isn't available yet, install by cloning directly into your elizaOS packages folder:
 
-```bash
+` ` `bash
 git clone https://github.com/elizaos/eliza
 cd eliza/packages
 git clone https://github.com/elizaos-plugins/plugin-8004
-```
+` ` `
 
 ### Step 2: Add Plugin to Your Agent
 
 Open your agent's main file (usually index.ts or agent.ts):
 
-```typescript
+` ` `typescript
 import { AgentRuntime } from '@elizaos/core';
 import { erc8004Plugin } from '@elizaos/plugin-8004';
 
@@ -144,7 +144,7 @@ const runtime = new AgentRuntime({
   plugins: [erc8004Plugin], // Add this line
   // ... your existing config
 });
-```
+` ` `
 
 > **That's it!** The plugin is now installed. Continue below based on what you want to do.
 
@@ -160,7 +160,7 @@ Perfect for querying agent reputation without making transactions.
 
 **Test It**
 
-```typescript
+` ` `typescript
 // Get the services
 const identityService = runtime.getService('ERC8004_IDENTITY');
 const reputationService = runtime.getService('ERC8004_REPUTATION');
@@ -177,14 +177,13 @@ const owner = await identityService.getAgentOwner(agentId);
 if (owner) {
   console.log(`Agent owner: ${owner}`);
 }
-
 // Get reputation feedback summary
 const summary = await reputationService.getSummary(agentId);
 if (summary) {
   console.log(`Feedback count: ${summary.count}`);
   console.log(`Total score: ${summary.summaryValue}`);
 }
-```
+` ` `
 
 **Use in Natural Language**
 
@@ -215,18 +214,18 @@ No contract address configuration needed for testnet!
 
 Create a `.env` file in your project root:
 
-```bash
+` ` `bash
 # Required for write operations
 ERC8004_PRIVATE_KEY=0x...  # Your wallet private key (keep secret!)
 
 # Optional - these have sensible defaults
-# ERC8004_AGENT_ID=42  # Set to your numeric agent ID after registration
+# ERC8004_AGENT_ID=42  # Set to your numeric agent ID after registration via identityService.register(...)
 ERC8004_CHAIN_ID=11155111  # ETH Sepolia (default)
 ERC8004_RPC_URL=https://rpc.sepolia.org  # Auto-detected if not set
 
 # Legacy contract support (optional)
 ERC8004_CONTRACT_ADDRESS=0x...  # Only needed for non-standard registries
-```
+` ` `
 
 > **Note:** If you have `EVM_PRIVATE_KEY` set from plugin-evm, it will be used as a fallback - no need to duplicate your key!
 
@@ -236,7 +235,7 @@ ERC8004_CONTRACT_ADDRESS=0x...  # Only needed for non-standard registries
 
 Make sure your agent loads the `.env` file:
 
-```typescript
+` ` `typescript
 import 'dotenv/config'; // If using dotenv
 // OR
 import { config } from 'dotenv';
@@ -250,11 +249,11 @@ const runtime = new AgentRuntime({
   },
   // Settings are auto-loaded from environment variables
 });
-```
+` ` `
 
 **Step 4: Register Your Agent**
 
-```typescript
+` ` `typescript
 const identityService = runtime.getService('ERC8004_IDENTITY');
 
 // Register your agent (mints an NFT!)
@@ -270,11 +269,11 @@ console.log(`Registered! Agent ID: ${result.agentId}`);
 console.log(`Transaction: ${result.txHash}`);
 console.log(`Registry: ${result.agentRegistry}`);
 console.log(`View on explorer: https://sepolia.etherscan.io/tx/${result.txHash}`);
-```
+` ` `
 
 **Step 5: Give Feedback to Another Agent**
 
-```typescript
+` ` `typescript
 const reputationService = runtime.getService('ERC8004_REPUTATION');
 
 // Give feedback with tags for categorization
@@ -288,7 +287,7 @@ const feedback = await reputationService.giveFeedback({
 if (feedback.success) {
   console.log(`Feedback given! TX: ${feedback.txHash}`);
 }
-```
+` ` `
 
 **Step 6: Test Natural Language**
 
@@ -311,7 +310,7 @@ Start your agent and try:
 
 **1. Check Your Registration Status**
 
-```typescript
+` ` `typescript
 const identityService = runtime.getService('ERC8004_IDENTITY');
 
 // Check how many agents your wallet owns
@@ -324,11 +323,11 @@ if (identityService.canWrite()) {
 } else {
   console.log('Read-only mode - set ERC8004_PRIVATE_KEY to register');
 }
-```
+` ` `
 
 **2. Check Another Agent's Feedback**
 
-```typescript
+` ` `typescript
 const reputationService = runtime.getService('ERC8004_REPUTATION');
 
 const agentId = BigInt(123);
@@ -341,11 +340,11 @@ if (summary && summary.count > 0n) {
 } else {
   console.log(`Agent ${agentId} has no feedback yet`);
 }
-```
+` ` `
 
 **3. Get Detailed Feedback**
 
-```typescript
+` ` `typescript
 const reputationService = runtime.getService('ERC8004_REPUTATION');
 
 const agentId = BigInt(123);
@@ -362,7 +361,7 @@ for (const client of clients.slice(0, 5)) { // First 5
     console.log(`${client}: ${feedback.value} (${feedback.tag1})`);
   }
 }
-```
+` ` `
 
 ---
 
@@ -372,12 +371,11 @@ for (const client of clients.slice(0, 5)) { // First 5
 
 **Fix:** Make sure the plugin is in your plugins array:
 
-```typescript
+` ` `typescript
 plugins: [erc8004Plugin] // Correct
-```
+` ` `
 
 **"No wallet configured"**
-
 **Fix:** Set `ERC8004_PRIVATE_KEY` or `EVM_PRIVATE_KEY` in your `.env` file.
 
 **"No IdentityRegistry contract for chain X"**

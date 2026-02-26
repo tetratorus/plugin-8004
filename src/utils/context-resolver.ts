@@ -79,6 +79,22 @@ export interface ResolvedContext {
 }
 
 /**
+ * Retrieve last used chain key from cache (async).
+ */
+async function getLastChainKey(runtime: IAgentRuntime): Promise<string> {
+    try {
+        const cached = await runtime.getCache(CONTEXT_CACHE_KEY);
+        if (cached) {
+            lastChainKeySync = cached;
+            return cached;
+        }
+    } catch {
+        // Cache read failure is non-fatal
+    }
+    return lastChainKeySync || DEFAULT_CHAIN_KEY;
+}
+
+/**
  * Resolve chain context from message text.
  * 
  * WHY ORDER MATTERS:
@@ -121,7 +137,7 @@ export async function resolveContext(text: string, runtime: IAgentRuntime): Prom
     // STEP 3: Fall back to last used or default
     // WHY NOT JUST DEFAULT: Respects user's previous choice in conversation.
     // If they said "on ethereum" earlier, we use that until they change it.
-    const lastKey = getLastChainKeySync();
+    const lastKey = await getLastChainKey(runtime);
     const chain = CHAINS[lastKey] || CHAINS[DEFAULT_CHAIN_KEY];
     
     return { chain, chainKey: lastKey };

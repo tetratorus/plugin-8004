@@ -26,13 +26,13 @@
     "dependencies": {
         "@elizaos/core": "^1.7.2",
         "ethers": "^6.13.2",
-        "zod": "^4.1.13",
-        "vitest": "3.1.3"
+        "zod": "^4.1.13"
     },
     "devDependencies": {
         "prettier": "3.5.3",
         "tsup": "8.4.0",
-        "typescript": "^5.8.2"
+        "typescript": "^5.8.2",
+        "vitest": "3.1.3"
     },
     "scripts": {
         "build": "tsup && ([ -z \"$EMIT_DTS\" ] && tsc --noEmit --incremental -p tsconfig.build.json || true)",

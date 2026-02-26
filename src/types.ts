@@ -123,7 +123,6 @@ export interface AgentService {
  * - ✅ Works with standard JSON.stringify/parse without custom serialization
  * - ⚠️ Limits precision to Number.MAX_SAFE_INTEGER (9007199254740991)
  *
- // Review: agentId as number matches ERC-8004 for NFT precision up to Number.MAX_SAFE_INTEGER.
  * ALTERNATIVES IF FULL PRECISION NEEDED:
  * 1. Add runtime validation to check agentId <= Number.MAX_SAFE_INTEGER
  * 2. Switch to string-based serialization (requires custom JSON handling)

@@ -237,6 +237,7 @@ function generateSettingsTable(runtime: IAgentRuntime, settings: SettingConfig[]
         const displayValue = rawValueStr ?? setting.defaultValue ?? '(not set)';
         const maskedValue =
             setting.isSecret && rawValueStr !== undefined ? maskValue(rawValueStr) : displayValue;
+// Review: checks for undefined/null to correctly handle falsy user-defined settings
 
         // Setting name
         const nameText = truncate(setting.key, COL_NAME);

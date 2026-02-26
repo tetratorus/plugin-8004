@@ -135,10 +135,17 @@ export class ReputationService extends Service {
             const feedbackURI = params.feedbackURI || '';
             let feedbackHash = ethers.ZeroHash;
             if (params.feedbackHash) {
-                if (!ethers.isHexString(params.feedbackHash, 32)) {
-                    return { success: false, error: 'feedbackHash must be a 32-byte hex string' };
+                // If it's already a valid 32-byte hex string, use it as-is
+                if (ethers.isHexString(params.feedbackHash, 32)) {
+                    feedbackHash = params.feedbackHash;
+                } else {
+                    // Otherwise, encode the string as bytes32
+                    try {
+                        feedbackHash = ethers.encodeBytes32String(params.feedbackHash);
+                    } catch {
+                        return { success: false, error: 'feedbackHash must be a valid bytes32 hex string or a string that fits in 31 bytes' };
+                    }
                 }
-                feedbackHash = params.feedbackHash;
             }
 
             this.runtime.logger.info(`Giving feedback to agent ${params.agentId}: value=${value}, tags=[${tag1}, ${tag2}]`);
@@ -218,6 +225,15 @@ export class ReputationService extends Service {
         try {
             const tx = await contract.revokeFeedback(agentId, feedbackIndex);
             const receipt = await tx.wait();
+            
+            // Invalidate cached feedback summaries and clients for this agent
+            const summaryKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${cid}:${agentId}`;
+            const clientsKey = `${CACHE_KEYS.FEEDBACK_CLIENTS}:${cid}:${agentId}`;
+            await Promise.all([
+                this.runtime.setCache(summaryKey, null as any),
+                this.runtime.setCache(clientsKey, null as any),
+            ]);
+            
             return { success: true, transactionHash: receipt?.hash };
         } catch (error) {
             return { success: false, error: error instanceof Error ? error.message : String(error) };

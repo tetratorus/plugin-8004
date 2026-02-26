@@ -123,7 +123,7 @@ export class IdentityService extends Service {
         chainId?: number;
         skipUriUpdate?: boolean;
     }): Promise<RegistrationResult> {
-        const chainId = params.chainId || this.provider.getDefaultChainId();
+        const chainId = params.chainId ?? this.provider.getDefaultChainId();
         const contract = this.contracts.get(chainId);
 
         if (!contract) {
@@ -313,7 +313,7 @@ export class IdentityService extends Service {
      * Get agent's owner address.
      */
     async getAgentOwner(agentId: AgentId, chainId?: number): Promise<string | null> {
-        const contract = this.contracts.get(chainId || this.provider.getDefaultChainId());
+        const contract = this.contracts.get(chainId ?? this.provider.getDefaultChainId());
         if (!contract) return null;
 
         try {
@@ -327,7 +327,7 @@ export class IdentityService extends Service {
      * Get number of agents owned by an address.
      */
     async getOwnedAgentCount(address?: string, chainId?: number): Promise<number> {
-        const contract = this.contracts.get(chainId || this.provider.getDefaultChainId());
+        const contract = this.contracts.get(chainId ?? this.provider.getDefaultChainId());
         if (!contract) return 0;
 
         const addr = address || this.provider.getWalletAddress();
@@ -360,7 +360,7 @@ export class IdentityService extends Service {
      * Get agent metadata by key.
      */
     async getMetadata(agentId: AgentId, key: string, chainId?: number): Promise<Uint8Array | null> {
-        const contract = this.contracts.get(chainId || this.provider.getDefaultChainId());
+        const contract = this.contracts.get(chainId ?? this.provider.getDefaultChainId());
         if (!contract) return null;
 
         try {
@@ -380,7 +380,7 @@ export class IdentityService extends Service {
         value: Uint8Array, 
         chainId?: number
     ): Promise<TransactionResult> {
-        const cid = chainId || this.provider.getDefaultChainId();
+        const cid = chainId ?? this.provider.getDefaultChainId();
         const contract = this.contracts.get(cid);
 
         if (!contract) {
@@ -404,7 +404,7 @@ export class IdentityService extends Service {
      * Get agent's receiving wallet (agentWallet metadata).
      */
     async getAgentWallet(agentId: AgentId, chainId?: number): Promise<string | null> {
-        const contract = this.contracts.get(chainId || this.provider.getDefaultChainId());
+        const contract = this.contracts.get(chainId ?? this.provider.getDefaultChainId());
         if (!contract) return null;
 
         try {
@@ -428,7 +428,7 @@ export class IdentityService extends Service {
         newWallet: string,
         chainId?: number
     ): Promise<TransactionResult> {
-        const cid = chainId || this.provider.getDefaultChainId();
+        const cid = chainId ?? this.provider.getDefaultChainId();
         const contract = this.contracts.get(cid);
         const chainConfig = this.provider.getChainConfig(cid);
 
@@ -490,7 +490,7 @@ export class IdentityService extends Service {
      * Get contract for a specific chain.
      */
     getContract(chainId?: number): ethers.Contract | null {
-        return this.contracts.get(chainId || this.provider.getDefaultChainId()) || null;
+        return this.contracts.get(chainId ?? this.provider.getDefaultChainId()) || null;
     }
 
     /**
