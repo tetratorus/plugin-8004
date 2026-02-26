@@ -127,7 +127,7 @@ export class ReputationService extends Service {
         }
 
         try {
-            if (isNaN(params.value) || params.value === null || params.value === undefined) {
+            if (isNaN(params.value) || params.value === null || params.value === undefined || !Number.isFinite(params.value)) {
                 return { success: false, error: 'Feedback value must be a number.' };
             }
             const { value, valueDecimals } = floatToFixedPoint(params.value);
@@ -165,7 +165,17 @@ export class ReputationService extends Service {
             );
 
             const receipt = await tx.wait();
-            if (!receipt) {
+             
+             // Invalidate caches for feedback changes
+             const cacheBaseKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${params.chainId || 'default'}:${params.agentId}`;
+             const clientsKey = `${CACHE_KEYS.FEEDBACK_CLIENTS}:${params.chainId || 'default'}:${params.agentId}`;
+             await Promise.all([
+                 this.runtime.setCache(`${cacheBaseKey}:${params.tag1}:${params.tag2}:all`, null as any),
+                 this.runtime.setCache(`${cacheBaseKey}:::all`, null as any),
+                 this.runtime.setCache(clientsKey, null as any),
+             ]);
+             
+             if (!receipt) {
                 return { success: false, error: 'Transaction receipt not available' };
             }
 
@@ -241,18 +251,12 @@ export class ReputationService extends Service {
              ]);
 
             // Invalidate all cached feedback summaries and clients for this agent
-            const cacheBaseKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${cid}:${agentId}`;
-            const clientsKey = `${CACHE_KEYS.FEEDBACK_CLIENTS}:${cid}:${agentId}`;
-            await Promise.all([
-                // Invalidate untagged summary
-                this.runtime.setCache(`${cacheBaseKey}:::all`, null as any),
-                // Invalidate summary for common tags
-                this.runtime.setCache(`${cacheBaseKey}:quality::all`, null as any),
-                this.runtime.setCache(`${cacheBaseKey}:speed::all`, null as any),
-                this.runtime.setCache(`${cacheBaseKey}:response::all`, null as any),
-                // Clear clients cache
-                this.runtime.setCache(clientsKey, null as any),
-            ]);
+            const summaryKey = `${CACHE_KEYS.FEEDBACK_SUMMARY}:${cid}:${agentId}`;
+        const clientsKey = `${CACHE_KEYS.FEEDBACK_CLIENTS}:${cid}:${agentId}`;
+        await Promise.all([
+            this.runtime.setCache(summaryKey, null as any),
+            this.runtime.setCache(clientsKey, null as any),
+        ]);
             
             return { success: true, transactionHash: receipt?.hash };
         } catch (error) {
