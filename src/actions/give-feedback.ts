@@ -168,12 +168,6 @@ export const giveFeedbackAction: Action = {
             return { success: false, error: msg };
         }
 
-        if (info.value === undefined) {
-            const msg = 'Could not determine feedback value/score. Please specify a numeric score.';
-            if (callback) await callback({ text: `❌ ${msg}`, error: true });
-            return { success: false, error: msg };
-        }
-
         const agentIdNum = Math.trunc(Number(info.agentId));
         if (!Number.isFinite(agentIdNum) || agentIdNum < 0) {
             const msg = 'Invalid agent ID. Agent ID must be a non-negative integer.';
