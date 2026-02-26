@@ -30,7 +30,8 @@ export const registrationStatusProvider: Provider = {
             const resolved = await resolveCurrentAgent(runtime);
 
             if (resolved === null) {
-                return {
+                const serviceAvailable = !!registryManager;
+            return {
                     text: 'ERC-8004 not configured. Set ERC8004_AGENT_ID for official (numeric token ID) or add a legacy registry.',
                     values: { serviceAvailable: false, registered: false },
                     data: { serviceAvailable: false, registered: false },

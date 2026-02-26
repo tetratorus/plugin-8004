@@ -90,7 +90,7 @@ IMPORTANT: Your response must ONLY contain the json block above. Do not include 
 
 /** @deprecated For legacy/custom monolithic registries only. For official ERC-8004 use REGISTER_AGENT_ERC8004 (register-agent-erc8004 action). */
 export const registerAgentAction: Action = {
-    name: 'REGISTER_AGENT_ERC8004',
+    name: 'REGISTER_AGENT_LEGACY',
     similes: ['CREATE_AGENT_LEGACY_IDENTITY'],
     description: 'Register an agent in the ERC-8004 on-chain reputation system',
 
