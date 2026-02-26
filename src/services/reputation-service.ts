@@ -193,8 +193,8 @@ export class ReputationService extends Service {
             const clientsKey = `${CACHE_KEYS.FEEDBACK_CLIENTS}:${params.chainId || 'default'}:${params.agentId}`;
 
             await Promise.all([
-                this.runtime.setCache(`${cacheBaseKey}:${tag1}:${tag2}`, null as any),
-                this.runtime.setCache(`${cacheBaseKey}::`, null as any),
+                this.runtime.setCache(`${cacheBaseKey}:${tag1}:${tag2}:all`, null as any),
+                this.runtime.setCache(`${cacheBaseKey}:::all`, null as any),
                 this.runtime.setCache(clientsKey, null as any),
             ]);
 
