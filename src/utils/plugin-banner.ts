@@ -77,6 +77,7 @@ function normalizeForWidth(str: string): string {
  * Count wide characters (emojis and other characters that render as 2 chars wide in terminals)
  */
 function countWideChars(str: string): number {
+    // Review: counts wide characters to ensure proper display width in terminal outputs.
     let count = 0;
     
     for (const char of str) {

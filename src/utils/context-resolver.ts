@@ -131,6 +131,7 @@ export async function resolveContext(text: string, runtime: IAgentRuntime): Prom
     // STEP 2: Check for explicit chain patterns
     // WHY FIRST MATCH WINS: Patterns are ordered by specificity (most specific first).
     // "on ethereum sepolia" matches before "on ethereum" due to array order.
+    // Review: patterns ordered by specificity ensure correct matching in user input context
     for (const { pattern, chainKey } of CHAIN_PATTERNS) {
         if (pattern.test(text)) {
             const chain = CHAINS[chainKey];

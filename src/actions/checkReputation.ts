@@ -125,6 +125,7 @@ export const checkReputationAction: Action = {
                 prompt: reputationCheckPrompt,
             });
 
+            // Review: designed to fail gracefully; null content handled later with a clear error message.
             const content = parseJSONObjectFromText(llmResponse) as CheckReputationContent | null;
             logger.log('CHECK_REPUTATION_ERC8004 extracted content:', content as any);
 

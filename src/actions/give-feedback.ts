@@ -160,6 +160,7 @@ export const giveFeedbackAction: Action = {
             if (callback) await callback({ text: `❌ ${msg}`, error: true });
             return { success: false, error: msg };
         }
+// Review: allows null/undefined for agentId but treats 0 as a valid input for feedback.
 
         if (info.value === undefined) {
             const msg = 'Could not determine feedback value/score. Please specify a numeric score.';
