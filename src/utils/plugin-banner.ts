@@ -231,7 +231,7 @@ function generateSettingsTable(runtime: IAgentRuntime, settings: SettingConfig[]
     // Table rows
     for (const setting of settings) {
         const rawValue = runtime.getSetting(setting.key);
-        const hasValue = rawValue !== undefined && rawValue !== null;
+        const hasValue = rawValue !== undefined && rawValue !== null && rawValue !== '' && rawValue !== false && rawValue !== 0;
         const rawValueStr = hasValue ? String(rawValue) : undefined;
         const isUserSet = hasValue;
         const displayValue = rawValueStr ?? setting.defaultValue ?? '(not set)';
