@@ -263,7 +263,7 @@ export class IdentityService extends Service {
         if (!contract) return null;
 
         // Check cache - use resolved chainId consistently
-        const cacheKey = `${CACHE_KEYS.AGENT_URI}:${cid}:${agentId}`;
+        const cacheKey = `${CACHE_KEYS.AGENT_URI}:${cid || 'default'}:${agentId}`;
         const cached = await this.runtime.getCache<string>(cacheKey);
         // Review: uses consistent resolved cid for both cache key and contract lookup to avoid mismatches
         if (cached) return cached;

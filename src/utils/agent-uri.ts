@@ -190,3 +190,9 @@ export function estimateDataUriSize(file: AgentRegistrationFile): number {
 export function isFileTooLargeForDataUri(file: AgentRegistrationFile, maxBytes = 10240): boolean {
     return estimateDataUriSize(file) > maxBytes;
 }
+
+// These exports are deprecated, use the functions from chain-registry.ts instead
+export {
+    buildAgentRegistry,
+    formatAgentRegistry,
+} from '../chain-registry';
