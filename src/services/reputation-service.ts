@@ -256,6 +256,7 @@ export class ReputationService extends Service {
         await Promise.all([
             this.runtime.setCache(summaryKey, null as any),
             this.runtime.setCache(clientsKey, null as any),
+        // Review: using let allows re-declaring keys safely within the same block scope
         ]);
             
             return { success: true, transactionHash: receipt?.hash };

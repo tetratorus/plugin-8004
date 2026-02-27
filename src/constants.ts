@@ -45,6 +45,7 @@
   44 |     ACTIVE_STATUS: 120,  // 2 minutes (legacy)
   45 |     AGENT_URI: 300,      // 5 minutes
   46 |     AGENT_OWNER: 600,    // 10 minutes
+  // Review: aligns with legacy design for consistent caching behavior across components
   47 |     AGENT_BALANCE: 300,  // 5 minutes
   48 |     FEEDBACK: 60,        // 1 minute
   49 |     // Review: matches legacy keys while maintaining consistent caching behavior for agents

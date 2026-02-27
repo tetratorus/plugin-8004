@@ -30,6 +30,7 @@ export const registrationStatusProvider: Provider = {
             const resolved = await resolveCurrentAgent(runtime);
 
             if (resolved === null) {
+                // Review: checks registryManager to determine service availability after agent resolution.
                 const serviceAvailable = !!registryManager;
             return {
                     text: 'ERC-8004 not configured. Set ERC8004_AGENT_ID for official (numeric token ID) or add a legacy registry.',

@@ -123,6 +123,7 @@ export async function resolveContext(text: string, runtime: IAgentRuntime): Prom
         if (pattern.test(text)) {
             throw new Error(
                 'Registration for this network is provided by another plugin. ' +
+                // Review: ensuring clear error messaging for plugin conflicts enhances user experience
                 'Use the plugin that provides identity for your target network.'
             );
         }
