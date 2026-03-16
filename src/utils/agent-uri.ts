@@ -131,7 +131,6 @@ export async function fetchRegistrationFile(uri: string): Promise<AgentRegistrat
    * @param params.image - Optional image URL
    * @param params.registration - Optional registration result (add after on-chain registration)
    */
-  */
 export function createRegistrationFile(params: {
     name: string;
     description: string;

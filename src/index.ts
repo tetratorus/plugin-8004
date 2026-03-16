@@ -1,12 +1,15 @@
-import type { IAgentRuntime, Plugin } from '@elizaos/core';
 import { logger, type IAgentRuntime, type Plugin } from '@elizaos/core';
 import { ERC8004Service } from './service';
 import { PLUGIN_NAME, PLUGIN_DESCRIPTION } from './constants'; // ERC8004_SERVICE_NAME import removed
 import { IdentityService } from './services/identity-service';
 import { ReputationService } from './services/reputation-service';
+import { DiscoveryService } from './services/discovery-service';
 import { registerAgentAction } from './actions/registerAgent';
 import { registerAgentERC8004Action } from './actions/register-agent-erc8004';
 import { giveFeedbackAction } from './actions/give-feedback';
+import { searchAgentsAction } from './actions/search-agents';
+import { getAgentProfileAction } from './actions/get-agent-profile';
+import { getAgentFeedbackAction } from './actions/get-agent-feedback';
 import { checkReputationAction } from './actions/checkReputation';
 import { endorseAgentAction } from './actions/endorseAgent';
 import { penalizeAgentAction } from './actions/penalizeAgent';
@@ -30,6 +33,9 @@ export const erc8004Plugin: Plugin = {
     actions: [
         registerAgentERC8004Action,  // Official ERC-8004 registration (takes precedence)
         giveFeedbackAction,          // Official ERC-8004 feedback
+        searchAgentsAction,          // Discovery: search/browse agents via subgraph
+        getAgentProfileAction,       // Discovery: full agent profile via subgraph
+        getAgentFeedbackAction,      // Discovery: agent feedback via subgraph
         registerAgentLegacyAction,   // Legacy registration (for custom registry routing)
         checkReputationAction,
         endorseAgentAction,
@@ -47,6 +53,7 @@ export const erc8004Plugin: Plugin = {
         ERC8004Service,      // Legacy service (for custom registry compatibility)
         IdentityService,     // Official ERC-8004 IdentityRegistry
         ReputationService,   // Official ERC-8004 ReputationRegistry
+        DiscoveryService,    // Subgraph-based agent discovery
     ],
 
     init: async (_config: Record<string, string>, runtime: IAgentRuntime) => {
@@ -75,6 +82,9 @@ export * from './utils/format-reputation';
 // Action exports
 export { registerAgentERC8004Action } from './actions/register-agent-erc8004';
 export { giveFeedbackAction } from './actions/give-feedback';
+export { searchAgentsAction } from './actions/search-agents';
+export { getAgentProfileAction } from './actions/get-agent-profile';
+export { getAgentFeedbackAction } from './actions/get-agent-feedback';
 export {
     registerAgentAction,
     checkReputationAction,

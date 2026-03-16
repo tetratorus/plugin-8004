@@ -274,7 +274,114 @@ export const SERVICE_NAMES = {
     IDENTITY: 'ERC8004_IDENTITY',
     REPUTATION: 'ERC8004_REPUTATION',
     VALIDATION: 'ERC8004_VALIDATION',
+    DISCOVERY: 'ERC8004_DISCOVERY',
 } as const;
+
+//
+// SUBGRAPH / DISCOVERY TYPES
+//
+
+/**
+ * Agent entity from the subgraph.
+ */
+export interface SubgraphAgent {
+    id: string;
+    chainId: string;
+    agentId: string;
+    owner: string;
+    agentURI: string | null;
+    createdAt: string;
+    updatedAt: string;
+    totalFeedback: string;
+    lastActivity: string;
+    registrationFile: SubgraphRegistrationFile | null;
+    feedback?: SubgraphFeedback[];
+    validations?: SubgraphValidation[];
+}
+
+/**
+ * AgentRegistrationFile entity from the subgraph (off-chain IPFS metadata).
+ */
+export interface SubgraphRegistrationFile {
+    id: string;
+    cid: string;
+    agentId: string;
+    name: string | null;
+    description: string | null;
+    image: string | null;
+    active: boolean | null;
+    x402Support: boolean | null;
+    supportedTrusts: string[];
+    mcpEndpoint: string | null;
+    mcpVersion: string | null;
+    mcpTools: string[];
+    mcpPrompts: string[];
+    mcpResources: string[];
+    a2aEndpoint: string | null;
+    a2aVersion: string | null;
+    a2aSkills: string[];
+    webEndpoint: string | null;
+    oasfEndpoint: string | null;
+    oasfVersion: string | null;
+    oasfSkills: string[];
+    oasfDomains: string[];
+    hasOASF?: boolean;
+    emailEndpoint: string | null;
+    ens: string | null;
+    did: string | null;
+    createdAt: string;
+}
+
+/**
+ * Feedback entity from the subgraph.
+ */
+export interface SubgraphFeedback {
+    id: string;
+    clientAddress: string;
+    feedbackIndex: string;
+    value: string;
+    tag1: string | null;
+    tag2: string | null;
+    endpoint: string | null;
+    feedbackURI: string | null;
+    isRevoked: boolean;
+    createdAt: string;
+    feedbackFile: SubgraphFeedbackFile | null;
+    responses: SubgraphFeedbackResponse[];
+}
+
+/**
+ * FeedbackFile entity from the subgraph (off-chain IPFS metadata).
+ */
+export interface SubgraphFeedbackFile {
+    text: string | null;
+    mcpTool: string | null;
+    a2aSkills: string[];
+    oasfSkills: string[];
+    oasfDomains: string[];
+}
+
+/**
+ * FeedbackResponse entity from the subgraph.
+ */
+export interface SubgraphFeedbackResponse {
+    responder: string;
+    responseUri: string | null;
+    createdAt: string;
+}
+
+/**
+ * Validation entity from the subgraph.
+ */
+export interface SubgraphValidation {
+    id: string;
+    validatorAddress: string;
+    response: number | null;
+    status: string;
+    tag: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
 
 //
 // LEGACY TYPES - Kept for backward compatibility with existing code

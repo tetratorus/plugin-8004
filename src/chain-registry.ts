@@ -38,6 +38,8 @@ export interface ChainConfig {
     reputationRegistry: string;
     /** Official ValidationRegistry contract address (null if not deployed) */
     validationRegistry: string | null;
+    /** The Graph subgraph deployment ID for this chain (if indexed) */
+    subgraphId?: string;
 }
 
 /**
@@ -65,6 +67,7 @@ export const CHAINS: Record<string, ChainConfig> = {
         identityRegistry: '0x8004A818BFB912233c491871b3d84c89A494BD9e',
         reputationRegistry: '0x8004B663056A597Dffe9eCcC1965A193B7388713',
         validationRegistry: null, // Not yet deployed as of Jan 2026
+        subgraphId: '6wQRC7geo9XYAhckfmfo8kbMRLeWU8KQd3XsJqFKmZLT',
     },
     // Future chains - uncomment when contracts are deployed:
     // BASE_MAINNET: {
@@ -76,6 +79,41 @@ export const CHAINS: Record<string, ChainConfig> = {
     //     validationRegistry: null,
     // },
 } as const;
+
+/**
+ * Subgraph deployment IDs for chains that have subgraph deployments
+ * but may not have contract addresses in CHAINS yet.
+ * Discovery works across all 9 indexed chains even if the plugin
+ * doesn't support write operations for them.
+ */
+export const SUBGRAPH_ENDPOINTS: Record<number, { name: string; subgraphId: string }> = {
+    1:        { name: 'Ethereum Mainnet', subgraphId: 'FV6RR6y13rsnCxBAicKuQEwDp8ioEGiNaWaZUmvr1F8k' },
+    8453:     { name: 'Base Mainnet',     subgraphId: '43s9hQRurMGjuYnC1r2ZwS6xSQktbFyXMPMqGKUFJojb' },
+    56:       { name: 'BSC Mainnet',      subgraphId: 'D6aWqowLkWqBgcqmpNKXuNikPkob24ADXCciiP8Hvn1K' },
+    137:      { name: 'Polygon Mainnet',  subgraphId: '9q16PZv1JudvtnCAf44cBoxg82yK9SSsFvrjCY9xnneF' },
+    143:      { name: 'Monad',            subgraphId: '4tvLxkczjhSaMiqRrCV1EyheYHyJ7Ad8jub1UUyukBjg' },
+    11155111: { name: 'Ethereum Sepolia', subgraphId: '6wQRC7geo9XYAhckfmfo8kbMRLeWU8KQd3XsJqFKmZLT' },
+    84532:    { name: 'Base Sepolia',     subgraphId: '4yYAvQLFjBhBtdRCY7eUWo181VNoTSLLFd5M7FXQAi6u' },
+    97:       { name: 'BSC Chapel',       subgraphId: 'BTjind17gmRZ6YhT9peaCM13SvWuqztsmqyfjpntbg3Z' },
+    10143:    { name: 'Monad Testnet',    subgraphId: '8iiMH9sj471jbp7AwUuuyBXvPJqCEsobuHBeUEKQSxhU' },
+};
+
+/**
+ * Get the subgraph ID for a given chainId.
+ * Checks CHAINS first (for chains with contract support), then SUBGRAPH_ENDPOINTS.
+ */
+export function getSubgraphId(chainId: number): string | null {
+    const chain = getChainByChainId(chainId);
+    if (chain?.subgraphId) return chain.subgraphId;
+    return SUBGRAPH_ENDPOINTS[chainId]?.subgraphId || null;
+}
+
+/**
+ * Get all chain IDs that have subgraph deployments.
+ */
+export function getSubgraphChainIds(): number[] {
+    return Object.keys(SUBGRAPH_ENDPOINTS).map(Number);
+}
 
 /**
  * Default chain when user doesn't specify "on X".

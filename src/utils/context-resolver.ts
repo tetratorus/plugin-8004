@@ -75,6 +75,25 @@ const CHAIN_PATTERNS: Array<{ pattern: RegExp; chainKey: string }> = [
 ];
 
 /**
+ * Chain patterns for discovery-only networks (subgraph indexed, no write ops).
+ * These map to chainIds in SUBGRAPH_ENDPOINTS, not CHAINS.
+ * Used by discovery actions to resolve chainId from user text.
+ */
+export const DISCOVERY_CHAIN_PATTERNS: Array<{ pattern: RegExp; chainId: number }> = [
+    { pattern: /\bon\s+ethereum\s+mainnet\b/i, chainId: 1 },
+    { pattern: /\bon\s+mainnet\b/i, chainId: 1 },
+    { pattern: /\bon\s+base\b/i, chainId: 8453 },
+    { pattern: /\bon\s+bsc\b/i, chainId: 56 },
+    { pattern: /\bon\s+binance\b/i, chainId: 56 },
+    { pattern: /\bon\s+polygon\b/i, chainId: 137 },
+    { pattern: /\bon\s+monad\b/i, chainId: 143 },
+    { pattern: /\bon\s+base\s+sepolia\b/i, chainId: 84532 },
+    { pattern: /\bon\s+bsc\s+chapel\b/i, chainId: 97 },
+    { pattern: /\bon\s+chapel\b/i, chainId: 97 },
+    { pattern: /\bon\s+monad\s+testnet\b/i, chainId: 10143 },
+];
+
+/**
  * Patterns that indicate a network handled by another plugin (different contract interface).
  * We reject these so the user gets a clear error instead of a failed transaction.
  */
@@ -94,7 +113,7 @@ export interface ResolvedContext {
  */
 async function getLastChainKey(runtime: IAgentRuntime): Promise<string> {
     try {
-        const cached = await runtime.getCache(CONTEXT_CACHE_KEY);
+        const cached = await runtime.getCache<string>(CONTEXT_CACHE_KEY);
         if (cached) {
             getState(runtime).lastChainKey = cached;
             return cached;

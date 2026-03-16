@@ -9,4 +9,5 @@
 
 export { IdentityService } from './identity-service';
 export { ReputationService } from './reputation-service';
+export { DiscoveryService } from './discovery-service';
 export { SERVICE_NAMES } from '../types';

@@ -43,6 +43,11 @@ const ERC8004SettingsSchema = z.object({
         .optional()
         .nullable()
         .transform((val) => val || undefined),
+    ERC8004_SUBGRAPH_API_KEY: z
+        .string()
+        .optional()
+        .nullable()
+        .transform((val) => val || undefined),
 });
 
 export type ERC8004Settings = z.infer<typeof ERC8004SettingsSchema>;
